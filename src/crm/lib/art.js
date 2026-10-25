@@ -1,0 +1,20 @@
+// furniture illustrations (used as sample photos)
+import { D } from './store.js';
+
+function shade(h,p){const n=parseInt(h.slice(1),16);const f=x=>Math.max(0,Math.min(255,Math.round(p>0?x+(255-x)*p/100:x*(1+p/100))));return '#'+[n>>16,n>>8&255,n&255].map(x=>f(x).toString(16).padStart(2,'0')).join('')}
+function art(t,c){const d=shade(c,-30),l=shade(c,28),bg=shade(c,86);
+ const S={
+ sofa:`<rect x="60" y="110" width="280" height="85" rx="20" fill="${c}"/><rect x="80" y="70" width="240" height="65" rx="18" fill="${l}"/><rect x="48" y="108" width="46" height="92" rx="16" fill="${d}"/><rect x="306" y="108" width="46" height="92" rx="16" fill="${d}"/><rect x="82" y="200" width="10" height="20" fill="#2a2a33"/><rect x="308" y="200" width="10" height="20" fill="#2a2a33"/>`,
+ bed:`<rect x="50" y="60" width="300" height="80" rx="10" fill="${d}"/><rect x="40" y="130" width="320" height="70" rx="12" fill="${c}"/><rect x="60" y="112" width="110" height="34" rx="12" fill="#fff" opacity=".9"/><rect x="230" y="112" width="110" height="34" rx="12" fill="#fff" opacity=".9"/><rect x="40" y="200" width="14" height="24" fill="${d}"/><rect x="346" y="200" width="14" height="24" fill="${d}"/>`,
+ dining:`<rect x="80" y="110" width="240" height="22" rx="8" fill="${c}"/><rect x="100" y="132" width="14" height="92" fill="${d}"/><rect x="286" y="132" width="14" height="92" fill="${d}"/><rect x="40" y="130" width="40" height="12" rx="5" fill="${l}"/><rect x="320" y="130" width="40" height="12" rx="5" fill="${l}"/><rect x="48" y="142" width="8" height="82" fill="${d}"/><rect x="344" y="142" width="8" height="82" fill="${d}"/>`,
+ wardrobe:`<rect x="90" y="30" width="220" height="190" rx="8" fill="${c}"/><rect x="100" y="40" width="98" height="170" rx="4" fill="${l}"/><rect x="202" y="40" width="98" height="170" rx="4" fill="${l}"/><rect x="184" y="120" width="6" height="30" rx="3" fill="${d}"/><rect x="210" y="120" width="6" height="30" rx="3" fill="${d}"/><rect x="100" y="220" width="16" height="12" fill="${d}"/><rect x="284" y="220" width="16" height="12" fill="${d}"/>`,
+ chair:`<rect x="150" y="40" width="100" height="100" rx="14" fill="${l}"/><rect x="140" y="130" width="120" height="30" rx="10" fill="${c}"/><rect x="150" y="160" width="12" height="64" fill="${d}"/><rect x="238" y="160" width="12" height="64" fill="${d}"/>`,
+ table:`<rect x="70" y="120" width="260" height="20" rx="10" fill="${c}"/><rect x="100" y="140" width="14" height="84" fill="${d}"/><rect x="286" y="140" width="14" height="84" fill="${d}"/><rect x="150" y="100" width="40" height="20" rx="6" fill="${l}"/>`,
+ shelf:`<rect x="110" y="30" width="180" height="194" rx="6" fill="${c}"/><rect x="120" y="42" width="160" height="4" fill="${d}"/><rect x="120" y="92" width="160" height="6" fill="${d}"/><rect x="120" y="142" width="160" height="6" fill="${d}"/><rect x="120" y="192" width="160" height="6" fill="${d}"/><rect x="132" y="62" width="26" height="30" fill="${l}"/><rect x="166" y="70" width="20" height="22" fill="#fff" opacity=".8"/><rect x="200" y="112" width="40" height="30" fill="${l}"/><rect x="140" y="162" width="30" height="30" fill="${l}"/>`,
+ decor:`<ellipse cx="200" cy="215" rx="70" ry="10" fill="#000" opacity=".12"/><path d="M160 200q-20-70 40-120q60 50 40 120z" fill="${c}"/><rect x="170" y="196" width="60" height="26" rx="6" fill="${d}"/>`};
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${bg}"/><rect y="228" width="400" height="72" fill="${shade(c,70)}"/><ellipse cx="200" cy="236" rx="150" ry="8" fill="#000" opacity=".1"/>${S[t]||S.decor}</svg>`;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+const prodImg=p=>{const ph=D.photos.find(x=>x.ref==='p'+p.id);return ph?ph.data:art(p.art||'decor',p.color||'#8b5e3c')};
+const prodImgs=p=>{const a=D.photos.filter(x=>x.ref==='p'+p.id).map(x=>x.data);return a.length?a:[art(p.art||'decor',p.color||'#8b5e3c')]};
+
+export { shade, art, prodImg, prodImgs };

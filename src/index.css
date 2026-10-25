@@ -1,0 +1,6 @@
+/* Tailwind (theme + utilities only; preflight is skipped so it doesn't fight the CRM's own styles) */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./styles/crm.css";
+
+#root { height: 100%; }
