@@ -3,17 +3,17 @@ import { navFor, render } from './render.js';
 import { beep, showAlarm } from '../lib/alarms.js';
 import { hashPin } from '../lib/auth.js';
 import { addTask, logAct, onDelivered, staleSweep } from '../lib/automationRules.js';
-import { CATS } from '../lib/constants.js';
+import { AREAS, CATS, deptAccess } from '../lib/constants.js';
 import { csv, saveFile } from '../lib/files.js';
 import { addPhotos } from '../lib/images.js';
 import { changeStage } from '../lib/leadHelpers.js';
 import { clearSample, loadSample } from '../lib/sampleData.js';
-import { CFG, CFGDEF, ST, company, myLeads, myOrders, saveCfg, userName } from '../lib/session.js';
+import { CFG, CFGDEF, ST, canEdit, company, isAdmin, myLeads, myOrders, saveCfg, userName } from '../lib/session.js';
 import { COLS, D, by, del, put } from '../lib/store.js';
 import { $, COLORS, copy, digits, esc, fdate, ico, lsSet, money, toast, today, ymd } from '../lib/utils.js';
 import { dictate, saveVoice, toggleRec } from '../lib/voice.js';
 import { closeM, fv, modal } from '../ui/modal.js';
-import { openUserForm } from '../views/admin.js';
+import { openDeleteUser, openUserForm, permFields } from '../views/admin.js';
 import { openAlbumForm, openPhoto } from '../views/albums.js';
 import { openEnquire, openProduct, openProductForm, sendEnquiry, shareText } from '../views/catalog.js';
 import { TEMPLATES, openChannel } from '../views/channels.js';
@@ -87,36 +87,63 @@ const ACT={
  newUser(){openUserForm()},editUser(d){openUserForm(d.id)},
  async toggleUser(d){if(d.id===ST.me){toast('You cannot deactivate yourself','err');return}const t=by('team',d.id);t.active=t.active===false;await put('team',t)},
  async saveUser(d){const v=fv();const mob=digits(v.mobile).slice(-10);if(!v.name.trim()||mob.length<10){toast('Add a name and 10-digit mobile','err');return}
+  if(!v.dept){toast('Choose a department','err');return}
   if(D.team.find(t=>t.mobile===mob&&t.id!==d.id)){toast('That mobile number is already used','err');return}
-  const t=d.id?by('team',d.id):{active:true,created:Date.now()};if(!d.id&&!/^\d{4}$/.test(v.pin)){toast('Set a 4-digit PIN','err');return}
+  const t=d.id?by('team',d.id):{created:Date.now()};if(!d.id&&!/^\d{4}$/.test(v.pin)){toast('Set a 4-digit PIN','err');return}
   if(v.pin&&!/^\d{4}$/.test(v.pin)){toast('PIN must be 4 digits','err');return}
-  Object.assign(t,{name:v.name.trim(),mobile:mob,role:v.role,target:+v.target||0});if(v.pin)t.pin=await hashPin(v.pin,mob);else if(d.id&&t.mobile!==mob){}
+  const active=v.status!=='inactive';
+  if(d.id===ST.me&&(!active||v.role!=='admin')){toast('You cannot remove your own admin access or deactivate yourself','err');return}
+  if(t.mobile&&t.mobile!==mob&&!v.pin){toast('Set a new PIN when changing the mobile number','err');return}
+  const access={};AREAS.forEach(a=>access[a[0]]=v['perm_'+a[0]]||'none');
+  Object.assign(t,{name:v.name.trim(),mobile:mob,dept:v.dept,title:v.title.trim(),role:v.role,active,access,target:+v.target||0});if(v.pin)t.pin=await hashPin(v.pin,mob);
   await put('team',t);closeM();toast('Saved')},
+ resetPerms(){const dep=($('#userform [name=dept]')||{}).value;if(!dep){toast('Choose a department first','err');return}$('#permbox').innerHTML=permFields(deptAccess(dep));toast('Access reset to department defaults')},
+ delUser(d){if(d.id===ST.me){toast('You cannot delete yourself','err');return}openDeleteUser(d.id)},
+ async delUserYes(d){const t=by('team',d.id);if(!t)return;
+  if(t.role==='admin'&&!D.team.some(x=>x.id!==t.id&&x.role==='admin'&&x.active!==false)){toast('Keep at least one active admin','err');return}
+  const to=($('#du_to')||{}).value||ST.me;
+  for(const c of ['leads','orders','tasks','meetings'])for(const x of D[c].filter(x=>x.owner===t.id)){x.owner=to;await put(c,x)}
+  await del('team',t.id);closeM();toast(t.name+' deleted')},
  async saveCompany(){await saveCfg({company:$('#co_name').value.trim()||'Olohomes',target:+$('#co_target').value||CFGDEF.target});toast('Saved');render()},
  async backup(){const data={};COLS.forEach(c=>data[c]=D[c]);const ok=await saveFile('olohomes-backup-'+today()+'.json',JSON.stringify({app:'olohomes-crm',v:1,at:Date.now(),data}));if(ok)await saveCfg({lastBackup:Date.now()})},
  async doRestore(){const j=window.__restore;if(!j)return;ST.busy=true;let n=0;for(const c of COLS){for(const x of (j.data[c]||[])){if(x&&x.id){await put(c,x);n++}}}window.__restore=null;ST.busy=false;closeM();toast(n+' records restored')}
 };
+// Actions that change data, by access area. People with "View only" or "No access" are stopped here.
+const WRITE_AREA={newLead:'leads',editLead:'leads',saveLead:'leads',delLead:'leads',delLeadYes:'leads',stageTo:'leads',setFollow:'leads',addNote:'leads',rec:'leads',delNote:'leads',
+ newMeeting:'meetings',editMeet:'meetings',saveMeet:'meetings',meetDone:'meetings',delMeet:'meetings',
+ newTask:'tasks',saveTask:'tasks',taskDone:'tasks',taskUndo:'tasks',toggleAlarm:'tasks',delTask:'tasks',
+ newProduct:'catalog',editProduct:'catalog',saveProduct:'catalog',delProduct:'catalog',
+ newAlbum:'albums',saveAlbum:'albums',delAlbum:'albums',saveCaption:'albums',
+ newOrder:'orders',editOrder:'orders',saveOrder:'orders',delOrder:'orders',orderStatus:'orders',addPay:'orders',
+ editChannel:'channels',saveChannel:'channels',rule:'automations',runSweep:'automations'};
+const ADMIN_ONLY=['newUser','editUser','saveUser','toggleUser','delUser','delUserYes','resetPerms','saveCompany','backup','doRestore','loadSample','clearSample'];
+function allowed(act,d){
+  if(ADMIN_ONLY.includes(act)&&!isAdmin()){toast('Only admins can do this','err');return false}
+  const area=act==='delPhoto'?(d.back==='album'?'albums':'catalog'):WRITE_AREA[act];
+  if(area&&!canEdit(area)){toast('You have view-only access here','err');return false}
+  return true}
 document.addEventListener('click',e=>{
   const ov=$('#ov');if(e.target===ov){closeM();return}
   const b=e.target.closest('[data-act]');if(!b)return;
   if(b.tagName==='A'&&b.getAttribute('href')==='#')e.preventDefault();
   if(e.target.closest('a[target=_blank]')&&b!==e.target.closest('a[target=_blank]'))return;
-  const f=ACT[b.dataset.act];if(f)f(b.dataset,b,e)});
+  const f=ACT[b.dataset.act];if(f&&allowed(b.dataset.act,b.dataset))f(b.dataset,b,e)});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.set){ST[t.dataset.set]=t.value;render();return}
   if(t.closest&&t.closest('#ordform'))calcOrder()});
 document.addEventListener('change',async e=>{
   const t=e.target;
+  if(t.name==='dept'&&t.closest('#userform')&&!t.closest('#userform').dataset.id){$('#permbox').innerHTML=permFields(deptAccess(t.value));return}
   if(t.dataset&&t.dataset.set){ST[t.dataset.set]=t.value;render();return}
   if(t.dataset&&t.dataset.ordp!==undefined){const i=t.dataset.ordp,p=by('products',t.value);const root=$('#ordform');if(p){root.querySelector(`[name=r${i}]`).value=p.price;const q=root.querySelector(`[name=q${i}]`);if(!q.value)q.value=1}calcOrder();return}
   if(t.id==='aud'&&t.files[0]){const ok=await saveVoice(t.dataset.lead,($('#nk')||{}).value||'custom',t.files[0]);if(ok)openLead(t.dataset.lead);return}
-  if(t.id==='albfiles'&&t.files.length){toast('Uploading photos…');const n=await addPhotos([...t.files],{album:t.dataset.album});toast(n+' photos added');render();return}
+  if(t.id==='albfiles'&&t.files.length){if(!canEdit('albums')){toast('You have view-only access here','err');return}toast('Uploading photos…');const n=await addPhotos([...t.files],{album:t.dataset.album});toast(n+' photos added');render();return}
   if(t.id==='restoref'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=='olohomes-crm')throw 0;window.__restore=j;const n=COLS.reduce((s,c)=>s+(j.data[c]||[]).length,0);modal(`<h2>Restore backup?</h2><p>${n} records from ${fdate(ymd(new Date(j.at)))} will be added to the CRM. Records with the same ID are overwritten.</p><div class="row"><button class="btn pri" data-act="doRestore">Restore</button><button class="btn" data-act="closeM">Cancel</button></div>`)}catch(err){toast('That is not an Olohomes backup file','err')}}});
 /* drag and drop on the pipeline */
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.lc');if(c){e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move'}});
 document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.col');if(c){e.preventDefault();document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')}});
-document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.col');document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'));if(c){e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id)changeStage(id,c.dataset.stage)}});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.col');document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'));if(c){e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id){if(!canEdit('leads')){toast('You have view-only access here','err');return}changeStage(id,c.dataset.stage)}}});
 document.addEventListener('dragend',()=>document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
 

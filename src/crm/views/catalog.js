@@ -3,7 +3,7 @@ import { live, topbar } from '../app/render.js';
 import { prodImg, prodImgs } from '../lib/art.js';
 import { logAct, onNewLead } from '../lib/automationRules.js';
 import { CATS } from '../lib/constants.js';
-import { ST, company, isMgr } from '../lib/session.js';
+import { ST, canEdit, company } from '../lib/session.js';
 import { D, by, put } from '../lib/store.js';
 import { digits, esc, ico, money, toast, uid } from '../lib/utils.js';
 import { VIEWS } from '../lib/views.js';
@@ -16,10 +16,10 @@ VIEWS.catalog=()=>{
   if(ST.q)ps=ps.filter(p=>(p.name+p.material+p.category+(p.colors||'')).toLowerCase().includes(ST.q.toLowerCase()));
   const sf=ST.store;
   return topbar(sf?'Online store preview':'Product catalog',sf?'This is how customers see your range':ps.length+' products',
-   `<button class="btn ${sf?'dark':''}" data-act="toggleStore">${ico('share')}${sf?'Back to team view':'Customer view'}</button><button class="btn" data-act="shareCatalog">${ico('link')}Share list</button>${isMgr()?`<button class="btn pri" data-act="newProduct">${ico('plus')}Product</button>`:''}`)+
+   `<button class="btn ${sf?'dark':''}" data-act="toggleStore">${ico('share')}${sf?'Back to team view':'Customer view'}</button><button class="btn" data-act="shareCatalog">${ico('link')}Share list</button>${canEdit('catalog')?`<button class="btn pri" data-act="newProduct">${ico('plus')}Product</button>`:''}`)+
   `<div class="row" style="margin-bottom:12px">${live('q','Search sofas, teak, grey…')}</div>
   <div class="tabs" style="margin-bottom:14px"><button class="tab ${!ST.cat?'on':''}" data-act="cat" data-v="">All</button>${CATS.map(c=>`<button class="tab ${ST.cat===c?'on':''}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
-  ${ps.length?`<div class="pgrid">${ps.map(p=>`<div class="prod" data-act="product" data-id="${p.id}"><img src="${prodImg(p)}" alt="${esc(p.name)}" loading="lazy"><div><b>${esc(p.name)}</b><small style="color:var(--muted)">${esc(p.category)}${p.material?' · '+esc(p.material):''}</small><span class="pr">${money(p.price)}${p.mrp>p.price?` <s style="font:500 12px var(--fb);color:var(--muted)">${money(p.mrp)}</s>`:''}</span>${sf?`<span class="pill teal" style="align-self:flex-start">Customisable</span>`:`<span class="pill ${p.stock>3?'teal':p.stock>0?'amber':'red'}" style="align-self:flex-start">${p.stock>0?p.stock+' in stock':'Made to order'}</span>`}</div></div>`).join('')}</div>`:`<div class="card empty"><b>No products here yet</b>${isMgr()?'Add a product with photos, price and sizes.':'Ask your manager to add products.'}</div>`}`};
+  ${ps.length?`<div class="pgrid">${ps.map(p=>`<div class="prod" data-act="product" data-id="${p.id}"><img src="${prodImg(p)}" alt="${esc(p.name)}" loading="lazy"><div><b>${esc(p.name)}</b><small style="color:var(--muted)">${esc(p.category)}${p.material?' · '+esc(p.material):''}</small><span class="pr">${money(p.price)}${p.mrp>p.price?` <s style="font:500 12px var(--fb);color:var(--muted)">${money(p.mrp)}</s>`:''}</span>${sf?`<span class="pill teal" style="align-self:flex-start">Customisable</span>`:`<span class="pill ${p.stock>3?'teal':p.stock>0?'amber':'red'}" style="align-self:flex-start">${p.stock>0?p.stock+' in stock':'Made to order'}</span>`}</div></div>`).join('')}</div>`:`<div class="card empty"><b>No products here yet</b>${canEdit('catalog')?'Add a product with photos, price and sizes.':'Ask your manager to add products.'}</div>`}`};
 function openProduct(id){
   const p=by('products',id);if(!p)return;const imgs=prodImgs(p);
   modal(`<h2>${esc(p.name)}<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2>
@@ -28,7 +28,7 @@ function openProduct(id){
   <p style="color:var(--muted)">${esc(p.desc||'')}</p>
   <table><tbody>${[['Category',p.category],['Material',p.material],['Size',p.dims],['Finishes / colours',p.colors],['Availability',p.stock>0?p.stock+' in stock':'Made to order'],['Delivery',p.lead||'2–3 weeks']].map(r=>r[1]?`<tr><td style="color:var(--muted);width:42%">${r[0]}</td><td><b>${esc(r[1])}</b></td></tr>`:'').join('')}</tbody></table>
   <div class="row" style="margin-top:12px">${ST.store?`<button class="btn pri" data-act="enquire" data-id="${id}">Enquire about this</button>`:`<a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(shareText(p))}" target="_blank" rel="noopener">${ico('msg')}Share on WhatsApp</a><button class="btn" data-act="copyText" data-id="${id}">${ico('link')}Copy details</button>`}
-  ${isMgr()&&!ST.store?`<button class="btn" data-act="editProduct" data-id="${id}">${ico('edit')}Edit</button><button class="btn red" data-act="delProduct" data-id="${id}">${ico('trash')}</button>`:''}</div></div></div>`,true)}
+  ${canEdit('catalog')&&!ST.store?`<button class="btn" data-act="editProduct" data-id="${id}">${ico('edit')}Edit</button><button class="btn red" data-act="delProduct" data-id="${id}">${ico('trash')}</button>`:''}</div></div></div>`,true)}
 function openProductForm(id){
   const p=id?by('products',id):{id:uid(),category:CATS[0],stock:0};const imgs=D.photos.filter(x=>x.ref==='p'+p.id);
   modal(`<h2>${id?'Edit product':'New product'}<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2>
