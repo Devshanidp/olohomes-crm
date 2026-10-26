@@ -1,5 +1,7 @@
 // Shared helpers for the server functions. Files starting with _ are not routes on Vercel.
 import { createClient } from '@supabase/supabase-js';
+import { fromRow, toRow } from '../src/crm/lib/tables.js';
+export { fromRow, toRow };
 
 const URL=process.env.SUPABASE_URL||'https://gvnfdlzeynrfhyijuubz.supabase.co';
 const KEY=process.env.SUPABASE_SECRET_KEY;
@@ -16,9 +18,9 @@ export const digits=s=>String(s||'').replace(/\D/g,'').slice(-10);
 export const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 export async function teamList(db){
-  const {data,error}=await db.from('records').select('id,data').eq('col','team');
+  const {data,error}=await db.from('team').select('*');
   if(error)throw error;
-  return data.map(r=>Object.assign({},r.data,{id:r.id}));
+  return data.map(r=>fromRow('team',r));
 }
 export function send(res,code,body){res.status(code).json(body)}
 export function fail(res,e){const code=e&&e.status||500;send(res,code,{error:e&&e.message||'Server error'})}

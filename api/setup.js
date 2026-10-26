@@ -1,10 +1,10 @@
 // GET: does the CRM still need its first (owner) account?  POST: create that owner account.
-import { MIN_PW, adminClient, digits, emailFor, err, fail, rid, send } from './_admin.js';
+import { MIN_PW, adminClient, digits, emailFor, err, fail, rid, send, toRow } from './_admin.js';
 
 export default async function handler(req,res){
   try{
     const db=adminClient();
-    const {count,error}=await db.from('records').select('id',{count:'exact',head:true}).eq('col','team');
+    const {count,error}=await db.from('team').select('id',{count:'exact',head:true});
     if(error)throw error;
     if(req.method==='GET')return send(res,200,{needsSetup:count===0});
     if(req.method!=='POST')throw err(405,'Method not allowed');
@@ -17,10 +17,10 @@ export default async function handler(req,res){
     const {data:u,error:ue}=await db.auth.admin.createUser({email:emailFor(mobile),password,email_confirm:true});
     if(ue)throw err(400,ue.message);
     const rec={name,mobile,role:'admin',dept:'management',active:true,target:1500000,created:Date.now(),uid:u.user.id};
-    const {error:ie}=await db.from('records').insert({col:'team',id:rid(),data:rec});
+    const {error:ie}=await db.from('team').insert(toRow('team',Object.assign({id:rid()},rec)));
     if(ie){await db.auth.admin.deleteUser(u.user.id);throw ie}
     const company=String(b.company||'').trim();
-    if(company)await db.from('records').upsert({col:'settings',id:'main',data:{company}});
+    if(company)await db.from('settings').upsert(toRow('settings',{id:'main',company}));
     send(res,200,{ok:true});
   }catch(e){fail(res,e)}
 }

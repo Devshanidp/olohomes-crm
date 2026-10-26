@@ -54,7 +54,7 @@ src/
 
 ## Good to know
 
-- **Data lives in Supabase** (project `gvnfdlzeynrfhyijuubz`), shared live by the whole team. Everything is one table, `records`; create it by running [supabase/schema.sql](supabase/schema.sql) in the Supabase SQL Editor. Only signed-in active team members can read or change data, and only admins can change the team list.
+- **Data lives in Supabase** (project `gvnfdlzeynrfhyijuubz`), shared live by the whole team. Each list has its own table (`leads`, `orders`, `team`, `products`, `meetings`, `tasks`, `notes`, `albums`, `photos`, `settings`) with one column per field; anything without its own column is kept in the `extra` column. The layout is defined in [src/crm/lib/tables.js](src/crm/lib/tables.js); after changing it, run `npm run schema` and paste the new [supabase/schema.sql](supabase/schema.sql) into the Supabase SQL Editor (safe to re-run). Only signed-in active team members can read or change data, and only admins can change the team list.
 - **Logins** are Supabase users: mobile number + password (at least 6 characters). The owner account is created on first launch; admins add everyone else from *Admin panel → Team*.
 - **Server functions** in `api/` (run by Vercel) create, update and delete logins. They need the Vercel environment variable `SUPABASE_SECRET_KEY` (the Supabase secret key). Never put that key in `src/` — the browser only uses the publishable key.
 - `npm run dev` talks to the same live database, but the `api/` functions only run on Vercel (or with `npx vercel dev`), so adding team members works only there. Setting `VITE_SUPABASE_URL=` to empty in `.env.local` switches to browser-only preview mode.

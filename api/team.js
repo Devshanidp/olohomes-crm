@@ -1,5 +1,5 @@
 // Admin-only: add, change or delete a team member together with their login.
-import { MIN_PW, adminClient, digits, emailFor, err, fail, rid, send, teamList } from './_admin.js';
+import { MIN_PW, adminClient, digits, emailFor, err, fail, rid, send, teamList, toRow } from './_admin.js';
 
 const FIELDS=['name','dept','title','role','active','access','target'];
 
@@ -23,7 +23,7 @@ export default async function handler(req,res){
       if(old.id===me.id)throw err(400,'You cannot delete yourself.');
       if(old.role==='admin'&&!otherAdmins)throw err(400,'Keep at least one active admin.');
       if(old.uid){const {error}=await db.auth.admin.deleteUser(old.uid);if(error&&!/not.found/i.test(error.message))throw error}
-      const {error}=await db.from('records').delete().eq('col','team').eq('id',old.id);if(error)throw error;
+      const {error}=await db.from('team').delete().eq('id',old.id);if(error)throw error;
       return send(res,200,{ok:true});
     }
     if(b.action!=='save')throw err(400,'Unknown action');
@@ -51,7 +51,7 @@ export default async function handler(req,res){
     FIELDS.forEach(k=>{if(r[k]!==undefined)rec[k]=r[k]});
     rec.name=String(rec.name).trim();rec.mobile=mobile;rec.uid=uid;rec.active=r.active!==false;
     const id=old?old.id:rid();
-    const {error}=await db.from('records').upsert({col:'team',id,data:rec,updated_at:new Date().toISOString()});
+    const {error}=await db.from('team').upsert(Object.assign(toRow('team',Object.assign({id},rec)),{updated_at:new Date().toISOString()}));
     if(error){if(!old)await db.auth.admin.deleteUser(uid);throw error}
     send(res,200,{record:Object.assign({},rec,{id})});
   }catch(e){fail(res,e)}
