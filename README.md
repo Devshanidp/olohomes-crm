@@ -18,7 +18,7 @@ Other commands:
 | `npm run build` | Makes a production version in `dist/` (upload this folder to any static host) |
 | `npm run preview` | Serves the `dist/` build locally to check it |
 
-First launch shows **Set up your CRM** — create the owner account (mobile + 4-digit PIN). On the dashboard, **Load example data** fills it with sample leads, orders and products. Sample team logins: `9811111111` / PIN `1111` (manager), `9822222222` / `2222` (sales).
+First launch shows **Set up your CRM** — create the owner account (mobile + password). On the dashboard, **Load example data** fills it with sample leads, orders and products. The example team members have no logins; give one a password from *Admin panel → Team → Edit* to log in as them.
 
 ## Where things are
 
@@ -54,6 +54,9 @@ src/
 
 ## Good to know
 
-- **Data is saved in your browser** (localStorage) when run locally. Each browser/device has its own copy — use *Admin panel → Backup* to move data. To share data across the whole team you'll need a backend (e.g. Supabase or Firebase); `lib/store.js` is the only file that has to change.
+- **Data lives in Supabase** (project `gvnfdlzeynrfhyijuubz`), shared live by the whole team. Everything is one table, `records`; create it by running [supabase/schema.sql](supabase/schema.sql) in the Supabase SQL Editor. Only signed-in active team members can read or change data, and only admins can change the team list.
+- **Logins** are Supabase users: mobile number + password (at least 6 characters). The owner account is created on first launch; admins add everyone else from *Admin panel → Team*.
+- **Server functions** in `api/` (run by Vercel) create, update and delete logins. They need the Vercel environment variable `SUPABASE_SECRET_KEY` (the Supabase secret key). Never put that key in `src/` — the browser only uses the publishable key.
+- `npm run dev` talks to the same live database, but the `api/` functions only run on Vercel (or with `npx vercel dev`), so adding team members works only there. Setting `VITE_SUPABASE_URL=` to empty in `.env.local` switches to browser-only preview mode.
 - Screens are built as HTML strings, not JSX components. React hosts the app and Tailwind classes work anywhere, but rewriting each screen as real React components is a good next step.
 - Microphone recording, notifications and alarm sounds need the page served from `localhost` or HTTPS.
