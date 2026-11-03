@@ -20,8 +20,8 @@ function loginView(){
   ${LOCAL?'<p class="note" style="margin-top:14px">Preview mode: data is stored only in this browser.</p>':''}</div></div>`}
 function wireLogin(){
   const f=$('#lf');if(!f)return;
-  f.onsubmit=async e=>{e.preventDefault();const v=fv(f);const mob=digits(v.mobile).slice(-10);const err=$('#lerr');const btn=f.querySelector('button[type=submit]');
-    if(mob.length<10){err.textContent='Enter a 10-digit mobile number.';return}
+  f.onsubmit=async e=>{e.preventDefault();const v=fv(f);const raw=v.mobile.trim();const mob=raw==='admin'?'admin':digits(raw).slice(-10);const err=$('#lerr');const btn=f.querySelector('button[type=submit]');
+    if(mob.length<10&&v.mobile.trim()!=='admin'){err.textContent='Enter a 10-digit mobile number.';return}
     const first=isFirst();
     if(first&&v.pin.length<MIN_PW){err.textContent=`Password must be at least ${MIN_PW} characters.`;return}
     if(!v.pin){err.textContent='Enter your password.';return}
