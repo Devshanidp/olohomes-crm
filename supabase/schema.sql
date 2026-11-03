@@ -250,6 +250,31 @@ alter table public.settings add column if not exists "channels" jsonb;
 alter table public.settings add column if not exists "last_backup" bigint;
 alter table public.settings enable row level security;
 
+create table if not exists public.dailyreports (
+  id text primary key,
+  "date" text,
+  "member" text,
+  "summary" text,
+  "leads_count" numeric,
+  "meets_count" numeric,
+  "orders_count" numeric,
+  "challenges" text,
+  "plan" text,
+  "created" bigint,
+  extra jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.dailyreports add column if not exists "date" text;
+alter table public.dailyreports add column if not exists "member" text;
+alter table public.dailyreports add column if not exists "summary" text;
+alter table public.dailyreports add column if not exists "leads_count" numeric;
+alter table public.dailyreports add column if not exists "meets_count" numeric;
+alter table public.dailyreports add column if not exists "orders_count" numeric;
+alter table public.dailyreports add column if not exists "challenges" text;
+alter table public.dailyreports add column if not exists "plan" text;
+alter table public.dailyreports add column if not exists "created" bigint;
+alter table public.dailyreports enable row level security;
+
 create index if not exists leads_owner on public.leads (owner);
 create index if not exists orders_owner on public.orders (owner);
 create index if not exists tasks_owner on public.tasks (owner);
@@ -391,3 +416,15 @@ create policy "members delete" on public.settings for delete to authenticated us
 revoke all on public.settings from anon;
 grant select, insert, update, delete on public.settings to authenticated;
 do $$ begin alter publication supabase_realtime add table public.settings; exception when duplicate_object then null; end $$;
+
+drop policy if exists "members read" on public.dailyreports;
+drop policy if exists "members add" on public.dailyreports;
+drop policy if exists "members change" on public.dailyreports;
+drop policy if exists "members delete" on public.dailyreports;
+create policy "members read" on public.dailyreports for select to authenticated using (public.olo_member());
+create policy "members add" on public.dailyreports for insert to authenticated with check (public.olo_member());
+create policy "members change" on public.dailyreports for update to authenticated using (public.olo_member()) with check (public.olo_member());
+create policy "members delete" on public.dailyreports for delete to authenticated using (public.olo_member());
+revoke all on public.dailyreports from anon;
+grant select, insert, update, delete on public.dailyreports to authenticated;
+do $$ begin alter publication supabase_realtime add table public.dailyreports; exception when duplicate_object then null; end $$;

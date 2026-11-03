@@ -12,8 +12,9 @@ import { CFG, CFGDEF, ST, canEdit, company, isAdmin, myLeads, myOrders, saveCfg,
 import { COLS, D, LOCAL, api, by, del, put, upsertLocal } from '../lib/store.js';
 import { $, COLORS, copy, digits, esc, fdate, ico, lsSet, money, toast, today, ymd } from '../lib/utils.js';
 import { dictate, saveVoice, toggleRec } from '../lib/voice.js';
-import { closeM, fv, modal } from '../ui/modal.js';
+import { closeM, fv, modal, fld, inp } from '../ui/modal.js';
 import { openDeleteUser, openUserForm, permFields } from '../views/admin.js';
+import { openDailyReportForm } from '../ui/charts.js';
 import { openAlbumForm, openPhoto } from '../views/albums.js';
 import { openEnquire, openProduct, openProductForm, sendEnquiry, shareText } from '../views/catalog.js';
 import { TEMPLATES, openChannel } from '../views/channels.js';
@@ -111,6 +112,13 @@ const ACT={
     if(LOCAL)await del('team',t.id);else{await api('/api/team',{action:'delete',id:t.id});D.team=D.team.filter(x=>x.id!==t.id)}
     closeM();toast(t.name+' deleted')}
   catch(e){toast(e.message,'err');if(btn)btn.disabled=false}},
+ openDailyReport(d){openDailyReportForm(d.id||'',{modal,fld,inp})},
+ async saveDailyReport(d){const v=fv();if(!v.drdate){toast('Pick a date','err');return}
+  const me=ST.me;const id=d.id||(D.dailyreports.find(r=>r.member===me&&r.date===v.drdate)||{}).id;
+  await put('dailyreports',Object.assign(id?by('dailyreports',id)||{}:{created:Date.now()},{id:id||undefined,date:v.drdate,member:me,summary:v.summary.trim(),leadsCount:+v.leadsCount||0,meetsCount:+v.meetsCount||0,ordersCount:+v.ordersCount||0,challenges:v.challenges.trim(),plan:v.plan.trim()}));
+  closeM();toast('Daily report saved')},
+ async delDailyReport(d){await del('dailyreports',d.id);toast('Report deleted')},
+ clearDrFilters(){ST.drMember='';ST.drFrom='';ST.drTo='';render()},
  async saveCompany(){await saveCfg({company:$('#co_name').value.trim()||'Olohomes',target:+$('#co_target').value||CFGDEF.target});toast('Saved');render()},
  async backup(){const data={};COLS.forEach(c=>data[c]=D[c]);const ok=await saveFile('olohomes-backup-'+today()+'.json',JSON.stringify({app:'olohomes-crm',v:1,at:Date.now(),data}));if(ok)await saveCfg({lastBackup:Date.now()})},
  async doRestore(){const j=window.__restore;if(!j)return;ST.busy=true;let n=0;for(const c of COLS){for(const x of (j.data[c]||[])){if(x&&x.id){await put(c,x);n++}}}window.__restore=null;ST.busy=false;closeM();toast(n+' records restored')}
@@ -122,7 +130,8 @@ const WRITE_AREA={newLead:'leads',editLead:'leads',saveLead:'leads',delLead:'lea
  newProduct:'catalog',editProduct:'catalog',saveProduct:'catalog',delProduct:'catalog',
  newAlbum:'albums',saveAlbum:'albums',delAlbum:'albums',saveCaption:'albums',
  newOrder:'orders',editOrder:'orders',saveOrder:'orders',delOrder:'orders',orderStatus:'orders',addPay:'orders',
- editChannel:'channels',saveChannel:'channels',rule:'automations',runSweep:'automations'};
+ editChannel:'channels',saveChannel:'channels',rule:'automations',runSweep:'automations',
+ saveDailyReport:'reports',delDailyReport:'reports'};
 const ADMIN_ONLY=['newUser','editUser','saveUser','toggleUser','delUser','delUserYes','resetPerms','saveCompany','backup','doRestore','loadSample','clearSample'];
 function allowed(act,d){
   if(ADMIN_ONLY.includes(act)&&!isAdmin()){toast('Only admins can do this','err');return false}

@@ -5,7 +5,7 @@ import { ST } from './session.js';
 import { lsGet, lsSet, toast, uid } from './utils.js';
 import { fromRow, toRow } from './tables.js';
 
-const COLS=['leads','products','orders','meetings','tasks','team','albums','settings','notes','photos'];
+const COLS=['leads','products','orders','meetings','tasks','team','albums','settings','notes','photos','dailyreports'];
 const D={};COLS.forEach(c=>D[c]=[]);
 
 // Each list is its own Supabase table (see tables.js and supabase/schema.sql).

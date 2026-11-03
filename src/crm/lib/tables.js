@@ -13,7 +13,8 @@ const TABLES={
   notes:[['lead','text'],['kind','text'],['text','text'],['audio','text'],['t','ms','created'],['by','text','created_by']],
   albums:[['name','text'],['desc','text','description'],['art','text'],['color','text'],['created','ms']],
   photos:[['album','text'],['ref','text'],['caption','text'],['data','text','image'],['t','ms','created'],['by','text','created_by']],
-  settings:[['company','text'],['target','num'],['rules','json'],['channels','json'],['lastBackup','ms','last_backup']]
+  settings:[['company','text'],['target','num'],['rules','json'],['channels','json'],['lastBackup','ms','last_backup']],
+  dailyreports:[['date','text'],['member','text'],['summary','text'],['leadsCount','num','leads_count'],['meetsCount','num','meets_count'],['ordersCount','num','orders_count'],['challenges','text'],['plan','text'],['created','ms']]
 };
 const SQL_TYPE={text:'text',num:'numeric',ms:'bigint',bool:'boolean',json:'jsonb'};
 const fits=(type,v)=>type==='text'?typeof v==='string':type==='num'?typeof v==='number'&&isFinite(v):type==='ms'?Number.isInteger(v):type==='bool'?typeof v==='boolean':type==='json'?typeof v==='object':false;
