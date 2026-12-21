@@ -6,7 +6,7 @@ import { CATS } from '../lib/constants.js';
 import { company } from '../lib/session.js';
 import { esc } from '../lib/utils.js';
 
-const PHONE='+91 73560 80607',WA='918138940405',IG='olo_homes';
+const PHONE='+91 81389 40405',WA='918138940405',IG='olo_homes';
 // From linktr.ee/hello.olohomes
 const SOCIAL=[['Instagram','https://www.instagram.com/olo_homes/'],['Facebook','https://www.facebook.com/olohomes'],['YouTube','https://youtube.com/@olohomes'],
   ['Threads','https://www.threads.com/@olo_homes'],['WhatsApp channel','https://whatsapp.com/channel/0029VbDjVQZ4NVijMcwQCf44']];
@@ -55,7 +55,7 @@ function landingView(done){
   <section class="ol-sec ol-enq" id="ol-enquire"><span class="ol-orb a"></span><span class="ol-orb b"></span><span class="ol-orb c"></span>
    <div class="ol-enq-in"><div class="ol-enq-copy" id="ol-visit"><h2>Visit the showroom</h2><p>${ADDR}</p>
      <p><a href="tel:${PHONE.replace(/\s/g,'')}">${PHONE}</a> · <a href="https://instagram.com/${IG}" target="_blank" rel="noopener">@${IG}</a></p>
-     <div class="ol-cta"><a class="ol-btn" href="${MAP}" target="_blank" rel="noopener">Open in Google Maps</a><a class="ol-btn ghost" href="${WA_LINK}" target="_blank" rel="noopener">WhatsApp +91 81389 40405</a></div>
+     <div class="ol-cta"><a class="ol-btn" href="${MAP}" target="_blank" rel="noopener">Open in Google Maps</a><a class="ol-btn ghost" href="${WA_LINK}" target="_blank" rel="noopener">WhatsApp</a></div>
      <p class="ol-review">Bought from us? <a href="${REVIEW}" target="_blank" rel="noopener">Leave a Google review ★</a></p>
      <div class="ol-social">${SOCIAL.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>
     <div class="ol-card">${done?`<h3>Thank you!</h3><p>We received your enquiry. Our team will call you shortly.</p><p class="ml">നിങ്ങളുടെ അന്വേഷണം ലഭിച്ചു. ഞങ്ങൾ ഉടൻ വിളിക്കും.</p><a class="ol-btn" href="#" data-act="enqAgain">Send another enquiry</a>`:

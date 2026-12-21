@@ -7,7 +7,7 @@ const BASE=(typeof import.meta!=='undefined'&&import.meta.env&&import.meta.env.B
 const LOGO=BASE+'brand/olo-logo.jpg',SEAL=BASE+'brand/olo-seal.svg';
 
 const BDEF={name:'OLO HOMES',tagline:'The art of comfort',addr1:'KAKKANCHERY ROAD, KODIKUTHIPARAMB',addr2:'PALLIKAL, MALAPPURAM 673637',
-  mob:'+91 73560 80607',phone:'+91 73560 80607',email:'',gstin:'',state:'Kerala',stateCode:'32',
+  mob:'+91 81389 40405',phone:'+91 81389 40405',email:'',gstin:'',state:'Kerala',stateCode:'32',
   bank:'',acc:'',ifsc:'',holder:'OLO HOMES',seal:false,
   estTerms:'Payment : 50 % advance, balance on delivery time\nQuotation Validity : 15 days\nInstallation will be charged\nWe hope you find the prices are reasonable and meet your requirements. For further clarification, do not hesitate to contact us.',
   invTerms:'Thank you for doing business with us.',

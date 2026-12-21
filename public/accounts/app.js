@@ -10,7 +10,7 @@ const PUR_CATS = ['Plywood / Board', 'Laminate / Veneer', 'Hardware', 'Glass / M
 const Q_STATUS = ['Draft', 'Sent', 'Approved', 'Rejected'];
 
 const DEFAULT_SETTINGS = {
-  company: 'Olo Homes', legal: 'Olo Homes', address: 'Kakkanchery Road, Kodikuthiparamb, Pallikal 673637', phone: '+91 73560 80607', email: '', gstin: '',
+  company: 'Olo Homes', legal: 'Olo Homes', address: 'Kakkanchery Road, Kodikuthiparamb, Pallikal 673637', phone: '+91 81389 40405', email: '', gstin: '',
   gstPct: 18, defaultMargin: 30, quotePrefix: 'HH-Q-', invPrefix: 'HH-INV-', validityDays: 15,
   terms: '1. 50% advance on order confirmation, 40% before delivery, 10% after installation.\n2. Prices valid for 15 days.\n3. Final measurement taken at site; quantity may change accordingly.\n4. Warranty as per manufacturer for hardware.',
 };
