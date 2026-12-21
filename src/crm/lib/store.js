@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { render } from '../app/render.js';
 import { ST } from './session.js';
 import { lsGet, lsSet, toast, uid } from './utils.js';
+import { TABLES, toRow as rowOf, fromRow } from './tables.js';
 
 const COLS=['leads','products','orders','meetings','tasks','team','albums','settings','notes','photos'];
 const D={};COLS.forEach(c=>D[c]=[]);
@@ -10,39 +11,19 @@ let DB=null,LOCAL=false,CAN_WRITE=true,SB=null,AUTH=false,TEAM_ID='',CH=null;
 // LEGACY: the new tables are not created yet, so keep using the old single table crm_docs.
 let LEGACY=false;const OLD='crm_docs';
 const ready={};let rq=0;
-const SB_URL=import.meta.env.VITE_SUPABASE_URL,SB_KEY=import.meta.env.VITE_SUPABASE_ANON_KEY;
+// The existing OLO HOMES database. The publishable key is meant to be public: data is protected by sign-in and the
+// row rules already on the database. Set VITE_SUPABASE_URL to an empty value to run in browser-only preview mode.
+const SB_URL=import.meta.env.VITE_SUPABASE_URL??'https://gvnfdlzeynrfhyijuubz.supabase.co';
+const SB_KEY=import.meta.env.VITE_SUPABASE_ANON_KEY??import.meta.env.VITE_SUPABASE_KEY??'sb_publishable_tPdYzOfx77mnAt9AS_oxFA_uJZh4Std';
 const BUCKET='crm-media';
 const schedule=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{if(!ST.busy)render()})};
 function persist(c){lsSet('olo_'+c,JSON.stringify(D[c]))}
 function loadLocal(){COLS.forEach(c=>{try{D[c]=JSON.parse(lsGet('olo_'+c,'[]'))}catch(e){D[c]=[]}})}
 
-// App field → [table column, type]. Types: t text, n number, i integer, ms timestamp (ms), b yes/no, j list/object.
-// Fields not listed here (or with an unexpected type) are kept in the `extra` column.
-const S={sample:['sample','b']};
-const MAP={
-  team:{name:['name','t'],mobile:['mobile','t'],pin:['pin','t'],role:['role','t'],active:['active','b'],target:['target','n'],created:['created_ms','ms'],...S},
-  leads:{name:['name','t'],phone:['phone','t'],source:['source','t'],city:['city','t'],interest:['interest','t'],budget:['budget','n'],stage:['stage','t'],owner:['owner','t'],next:['next_followup','t'],created:['created_ms','ms'],log:['log','j'],...S},
-  products:{name:['name','t'],category:['category','t'],price:['price','n'],mrp:['mrp','n'],stock:['stock','i'],material:['material','t'],dims:['dimensions','t'],colors:['colors','t'],lead:['lead_time','t'],desc:['description','t'],art:['art','t'],color:['color','t'],...S},
-  orders:{no:['order_no','t'],lead:['lead','t'],customer:['customer','t'],phone:['phone','t'],items:['items','j'],disc:['discount','n'],total:['total','n'],delivery:['delivery','t'],addr:['address','t'],cnote:['custom_note','t'],owner:['owner','t'],status:['status','t'],created:['created_ms','ms'],pays:['payments','j'],...S},
-  meetings:{title:['title','t'],type:['type','t'],lead:['lead','t'],date:['date','t'],time:['time','t'],place:['place','t'],owner:['owner','t'],status:['status','t'],...S},
-  tasks:{title:['title','t'],at:['at','t'],lead:['lead','t'],owner:['owner','t'],done:['done','b'],alarm:['alarm','b'],created:['created_ms','ms'],...S},
-  notes:{lead:['lead','t'],kind:['kind','t'],text:['text','t'],audio:['audio','t'],t:['created_ms','ms'],by:['created_by','t'],...S},
-  albums:{name:['name','t'],desc:['description','t'],art:['art','t'],color:['color','t'],created:['created_ms','ms'],...S},
-  photos:{album:['album','t'],ref:['ref','t'],data:['url','t'],caption:['caption','t'],t:['created_ms','ms'],by:['created_by','t'],...S},
-  settings:{company:['company','t'],target:['target','n'],rules:['rules','j'],channels:['channels','j'],lastBackup:['last_backup_ms','ms']},
-};
-const fits={t:v=>typeof v==='string',n:v=>typeof v==='number'&&isFinite(v),i:Number.isInteger,ms:Number.isInteger,b:v=>typeof v==='boolean',j:v=>v!==undefined};
-
-function toRow(c,obj){
-  const m=MAP[c],row={id:obj.id,extra:{},updated_at:new Date().toISOString()};
-  for(const k in m)row[m[k][0]]=null;          // send every column so cleared fields are cleared
-  for(const k in obj){if(k==='id')continue;const v=obj[k];if(v===undefined)continue;
-    const f=m[k];if(f&&(v===null||fits[f[1]](v)))row[f[0]]=v;else row.extra[k]=v}
-  return row}
-function fromRow(c,row){
-  const m=MAP[c],obj={id:row.id};
-  for(const k in m){const v=row[m[k][0]];if(v!==null&&v!==undefined)obj[k]=v}
-  return Object.assign(obj,row.extra||{})}
+// Table layout of the existing OLO HOMES database (column names as they already are, so no data has to move).
+// Fields without their own column are kept in the `extra` column. See tables.js.
+const MAP=TABLES;
+const toRow=(c,obj)=>Object.assign(rowOf(c,obj),{updated_at:new Date().toISOString()});
 
 // Photos and voice notes: upload inline data to Storage and keep only the link.
 const MEDIA={photos:'data',notes:'audio'};
@@ -90,17 +71,25 @@ function applyChange(c,p){
 function client(){if(!SB){SB=createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'olo-crm-auth'}});
   SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&AUTH){AUTH=false;TEAM_ID='';COLS.forEach(c=>D[c]=[]);schedule()}})}return SB}
 const needLogin=()=>!LOCAL&&!AUTH;
-async function signIn(mobile,pin){
+// Each team member is a Supabase user; the mobile number becomes a login address (never emailed). Keep in sync with api/_admin.js.
+const emailFor=mobile=>mobile+'@team.olohomes.in';
+async function signIn(mobile,password){
   const sb=client();
-  const {data,error}=await sb.functions.invoke('crm-login',{body:{mobile,pin}});
-  if(error){let code='';try{code=(await error.context.json()).error}catch(e){}
-    return {error:code==='locked'?'Too many wrong tries. Wait 15 minutes and try again.':code==='wrong'?'Mobile number or PIN is not right.':'Could not log in. Check the internet and try again.'}}
-  const {error:e2}=await sb.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
-  if(e2)return {error:'Could not log in. Try again.'};
+  const {data,error}=await sb.auth.signInWithPassword({email:emailFor(mobile),password});
+  if(error)return {error:/invalid/i.test(error.message)?'Mobile number or password is not right.':/rate|too many/i.test(error.message)?'Too many tries. Wait a few minutes and try again.':'Could not log in. Check the internet and try again.'};
   await initStore();
-  return {teamId:data.team_id}}
+  if(!TEAM_ID){await signOut();return {error:'This login is not an active team member. Ask your admin.'}}
+  return {teamId:TEAM_ID}}
 async function enquire(body){
-  try{const {error}=await client().functions.invoke('crm-enquiry',{body});return !error}catch(e){return false}}
+  try{const r=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.ok}catch(e){return false}}
+// Admin team changes go through the server (api/team.js), which also creates or updates the person's login.
+async function teamApi(body){
+  const {data:{session}}=await client().auth.getSession();
+  const r=await fetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(session?session.access_token:'')},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.error||'Could not save. Try again.');
+  return j}
+function upsertLocal(c,obj){const i=D[c].findIndex(x=>x.id===obj.id);if(i<0)D[c].push(obj);else D[c][i]=obj;schedule()}
 async function signOut(){
   if(LOCAL||!SB)return;
   try{if(CH){await SB.removeChannel(CH);CH=null}await SB.auth.signOut()}catch(e){}
@@ -110,7 +99,7 @@ async function initStore(){
   const sb=client();
   const {data:{session}}=await sb.auth.getSession();
   if(!session){AUTH=false;return}
-  AUTH=true;TEAM_ID=(session.user&&session.user.app_metadata&&session.user.app_metadata.team_id)||'';
+  AUTH=true;TEAM_ID='';const UID=session.user&&session.user.id;
   if(CH){try{await sb.removeChannel(CH)}catch(e){}CH=null}
   try{
     DB=sb;
@@ -126,7 +115,7 @@ async function initStore(){
         if(p.eventType==='DELETE')D[c]=D[c].filter(x=>x.id!==r.id);else{const o=Object.assign({},r.data,{id:r.id});const i=D[c].findIndex(x=>x.id===o.id);if(i<0)D[c].push(o);else D[c][i]=o}schedule()});
     }else{
       COLS.forEach((c,i)=>{D[c]=all[i];ready[c]=1});
-      if(all.every(a=>!a.length)){const n=await migrateOld(sb);if(n)console.info('Copied '+n+' records from crm_docs')}
+      const me=D.team.find(t=>t.uid===UID&&t.active!==false);TEAM_ID=me?me.id:'';
       COLS.forEach(c=>ch.on('postgres_changes',{event:'*',schema:'public',table:c},p=>applyChange(c,p)));
     }
     ch.subscribe();
@@ -151,4 +140,4 @@ async function del(c,id){
   schedule()}
 const by=(c,id)=>D[c].find(x=>x.id===id);
 
-export { COLS, D, DB, LOCAL, CAN_WRITE, AUTH, TEAM_ID, needLogin, signIn, signOut, enquire, ready, rq, schedule, persist, initStore, put, del, by };
+export { COLS, D, DB, LOCAL, CAN_WRITE, AUTH, TEAM_ID, needLogin, signIn, signOut, enquire, teamApi, upsertLocal, ready, rq, schedule, persist, initStore, put, del, by };

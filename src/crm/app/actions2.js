@@ -11,7 +11,7 @@ import { waLink } from '../lib/leadHelpers.js';
 import { HOMEFY_TEAM, allRoles, dutiesOf, isAdminT, roleById } from '../lib/roles.js';
 import { CFG, ME, ST, company, isAdmin, isMgr, isOwner, ownerId, saveCfg } from '../lib/session.js';
 import { drawPlan } from '../lib/sketch.js';
-import { D, LOCAL, by, del, enquire, put } from '../lib/store.js';
+import { D, LOCAL, by, del, enquire, put, teamApi, upsertLocal } from '../lib/store.js';
 import { orderMsg, supplierList } from '../lib/supplier.js';
 import { DEFAULT_TEMPLATES, fillTpl, tplsFor } from '../lib/templates.js';
 import { LEAD_DAYS, ORDER_DAYS } from '../lib/timeline.js';
@@ -50,7 +50,8 @@ function wireEnquiry(){
     if(ph.length!==10){err.textContent='Please enter a 10-digit mobile number.';return}
     const btn=f.querySelector('button[type=submit]');btn.disabled=true;
     if(!LOCAL){const ok=await enquire({name:v.name.trim(),phone:ph,city:v.city,interest:v.interest,budget:+v.budget||0,msg:(v.msg||'').trim()});
-      if(!ok){btn.disabled=false;err.textContent='Could not send. Please try again or call us.';return}
+      if(!ok){btn.disabled=false;const t=encodeURIComponent(`Hi Olo Homes, I am ${v.name.trim()} (${ph}). Interested in: ${v.interest||'furniture'}. ${(v.msg||'').trim()}`);
+        err.innerHTML=`Could not send. Please <a href="https://wa.me/918138940405?text=${t}" target="_blank" rel="noopener">send it on WhatsApp</a> or call +91 81389 40405.`;return}
       ST.enqDone=true;render();return}
     const dup=findDup(ph);
     if(dup){logAct(dup,'Enquired again from the website form'+(v.msg?': '+v.msg:''),'create');await put('leads',dup)}
@@ -126,20 +127,27 @@ Object.assign(ACT,{
     if(D.team.find(t=>t.mobile===mob&&t.id!==d.id)){toast('That mobile number is already used','err');return}
     const rs=checkedRoles();if(!rs.length){toast('Tick at least one role','err');return}
     const t=d.id?by('team',d.id):{active:true,created:Date.now()};
-    if(!d.id&&!/^\d{4}$/.test(v.pin)){toast('Set a 4-digit PIN','err');return}
-    if(v.pin&&!/^\d{4}$/.test(v.pin)){toast('PIN must be 4 digits','err');return}
-    if(d.id&&t.mobile!==mob&&!v.pin){toast('Set a new PIN when changing the mobile number','err');return}
+    if(LOCAL){if(!d.id&&!/^\d{4}$/.test(v.pin)){toast('Set a 4-digit PIN','err');return}
+      if(v.pin&&!/^\d{4}$/.test(v.pin)){toast('PIN must be 4 digits','err');return}
+      if(d.id&&t.mobile!==mob&&!v.pin){toast('Set a new PIN when changing the mobile number','err');return}}
+    else{if(!d.id&&!v.pin){toast('Set a login password','err');return}
+      if(v.pin&&v.pin.length<6){toast('Password must be at least 6 characters','err');return}}
     const was=isAdminT(t),will=isAdminT({role:rs[0],roles:rs.slice(1)});
     if(was!==will&&!isOwner()){toast('Only the owner can give or remove the Admin role','err');return}
     if(was&&!will&&D.team.filter(x=>isAdminT(x)&&x.active!==false).length===1){toast('Keep at least one admin','err');return}
     if(isOwner()&&t.id===ST.me&&t.id===ownerId()&&v.owner===false){toast('Make someone else the owner first, from their profile','err');return}
     Object.assign(t,{name:v.name.trim(),designation:v.designation.trim(),mobile:mob,role:rs[0],roles:rs.slice(1),target:+v.target||0,duties:v.duties.trim()});
-    if(v.pin)t.pin=await hashPin(v.pin,mob);
+    if(v.pin&&LOCAL)t.pin=await hashPin(v.pin,mob);
     if(will){delete t.perms;delete t.scope}else{
       const sc=$('#userform [name=scope]');t.scope=sc&&sc.value!==sc.dataset.def?sc.value:undefined;if(!t.scope)delete t.scope;
       t.perms={};AREAS.forEach(a=>{const s=$('#userform [name=perm_'+a[0]+']');if(s&&s.value!==s.dataset.def)t.perms[a[0]]=s.value});
       if(!Object.keys(t.perms).length)delete t.perms}
     if(isOwner()&&v.owner===true&&ownerId()!==t.id){for(const x of D.team.filter(x=>x.owner&&x.id!==t.id)){x.owner=false;await put('team',x)}t.owner=true}
+    if(!LOCAL&&(!d.id||v.pin||!t.uid||by('team',d.id).mobile!==mob)){
+      // new login or changed password/mobile: the server updates the login too
+      try{const rec=Object.assign({},t);delete rec.pin;const r=await teamApi({action:'save',id:d.id||null,record:rec,password:v.pin||''});upsertLocal('team',r.record)}
+      catch(e){toast(e.message,'err');return}
+      closeM();toast('Saved');return}
     await put('team',t);closeM();toast('Saved')},
 
   /* roles (owner only) */

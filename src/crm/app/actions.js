@@ -12,7 +12,7 @@ import { addPhotos } from '../lib/images.js';
 import { changeStage } from '../lib/leadHelpers.js';
 import { clearSample, loadSample } from '../lib/sampleData.js';
 import { CFG, CFGDEF, ST, canEdit, company, myLeads, myOrders, saveCfg, userName } from '../lib/session.js';
-import { COLS, D, by, del, put, signOut } from '../lib/store.js';
+import { COLS, D, LOCAL, by, del, put, signOut, teamApi } from '../lib/store.js';
 import { $, COLORS, copy, digits, esc, fdate, ico, lsSet, money, toast, today, ymd } from '../lib/utils.js';
 import { dictate, saveVoice, toggleRec } from '../lib/voice.js';
 import { closeM, closeQuiet, fv, modal, navDepth, onPop, pushNav, replaceNav } from '../ui/modal.js';
@@ -100,7 +100,8 @@ const ACT={
   modal(`<h2>Delete ${esc(t.name)}?</h2><p>They will no longer be able to log in. This cannot be undone. To stop access for a while instead, switch off <b>Active</b>.</p>${tot?`<p>${esc(t.name)} has ${pl(n.leads,'lead')}, ${pl(n.orders,'order')}, ${pl(n.tasks,'reminder')} and ${pl(n.meetings,'meeting')}.</p><div class="field"><label>Move their work to</label><select id="del_to">${others.map(x=>`<option value="${x.id}" ${x.id===ST.me?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}<div class="row"><button class="btn red" data-act="delUserYes" data-id="${t.id}">Delete</button><button class="btn" data-act="closeM">Cancel</button></div>`)},
  async delUserYes(d){const to=($('#del_to')||{}).value||'';ST.busy=true;
   for(const c of ['leads','orders','tasks','meetings'])for(const x of D[c].filter(x=>x.owner===d.id)){x.owner=to;await put(c,x)}
-  await del('team',d.id);ST.busy=false;closeM();toast('Team member deleted')},
+  if(LOCAL)await del('team',d.id);else{try{await teamApi({action:'delete',id:d.id});D.team=D.team.filter(x=>x.id!==d.id)}catch(e){ST.busy=false;toast(e.message,'err');return}}
+  ST.busy=false;closeM();toast('Team member deleted')},
  async toggleUser(d){if(d.id===ST.me){toast('You cannot deactivate yourself','err');return}const t=by('team',d.id);t.active=t.active===false;await put('team',t)},
  async saveUser(d){const v=fv();const mob=digits(v.mobile).slice(-10);if(!v.name.trim()||mob.length<10){toast('Add a name and 10-digit mobile','err');return}
   if(D.team.find(t=>t.mobile===mob&&t.id!==d.id)){toast('That mobile number is already used','err');return}

@@ -2,7 +2,7 @@
 import { topbar } from '../app/render.js';
 import { AREAS, LEVELS, SCOPES } from '../lib/constants.js';
 import { CFG, ST, isOwner, ownerId, permOf, scopeOf } from '../lib/session.js';
-import { D, by } from '../lib/store.js';
+import { D, LOCAL, by } from '../lib/store.js';
 import { HOMEFY_TEAM, allRoles, isAdminT, roleById, roleIdsOf, roleNames, rolePerm, roleScope } from '../lib/roles.js';
 import { TPLS } from '../lib/templates.js';
 import { supTpl } from '../lib/supplier.js';
@@ -73,7 +73,7 @@ function openUserForm(id,preset){
   if(preset&&preset.roles){t.role=preset.roles[0];t.roles=preset.roles.slice(1)}
   modal(`<div id="userform"><h2>${id?'Edit person':'Add team member'}<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2>
   <div class="row">${fld('Full name',inp('name',t.name,'text','','required'))}${fld('Designation',inp('designation',t.designation,'text','e.g. Sales Leader'))}</div>
-  <div class="row">${fld('Mobile number (login)',inp('mobile',t.mobile,'tel','','inputmode="numeric"'))}${fld(id?'New PIN (leave blank to keep)':'4-digit PIN',inp('pin','','password','','inputmode="numeric" maxlength="4"'))}${fld('Monthly target (₹)',inp('target',t.target,'number'))}</div>
+  <div class="row">${fld('Mobile number (login)',inp('mobile',t.mobile,'tel','','inputmode="numeric"'))}${LOCAL?fld(id?'New PIN (leave blank to keep)':'4-digit PIN',inp('pin','','password','','inputmode="numeric" maxlength="4"')):fld(id?'New password (leave blank to keep)':'Login password (6+ characters)',inp('pin','','password','','autocomplete="new-password"'))}${fld('Monthly target (₹)',inp('target',t.target,'number'))}</div>
   ${roleChecks(t)}
   ${fld('Personal duties (one per line, added to the role duties)',`<textarea name="duties" rows="3" placeholder="e.g. Order placing with suppliers">${esc(t.duties||'')}</textarea>`)}
   ${isOwner()?`<label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px"><input type="checkbox" name="owner" ${t.id&&t.id===ownerId()?'checked':''}> Owner (can change roles and give Admin)</label>`:''}
