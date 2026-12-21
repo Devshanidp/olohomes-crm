@@ -83,6 +83,10 @@
 @keyframes ol-fl{to{transform:translate(var(--x),var(--y)) scale(1.15)}}
 .ol-enq-in{position:relative;max-width:1100px;margin:auto;display:grid;grid-template-columns:1fr minmax(0,440px);gap:40px;align-items:center}
 .ol-enq-copy h2{font-size:clamp(30px,4.5vw,46px);color:#fff}.ol-enq-copy p{color:#cfd5b8}.ol-enq-copy a{color:#f1d98a}
+.ol-review{margin-top:18px!important}
+.ol-social{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ol-social a{padding:8px 14px;border-radius:99px;border:1px solid rgba(241,217,138,.4);color:#f1d98a;text-decoration:none;font-weight:600;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+.ol-social a:hover{background:rgba(241,217,138,.12)}
 .ol-enq .ol-btn.ghost{background:transparent;color:#fff!important;border-color:rgba(255,255,255,.4)}
 .ol-card{padding:26px;border-radius:24px;background:radial-gradient(60% 120% at 50% -10%,rgba(184,150,62,.35),rgba(255,255,255,.06));border:1px solid rgba(241,217,138,.45);backdrop-filter:blur(14px);box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
 .ol-card h3{font-size:26px;color:#fff}.ol-card>p{color:#cfd5b8;margin:6px 0 16px}

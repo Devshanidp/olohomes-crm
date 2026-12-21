@@ -6,9 +6,13 @@ import { CATS } from '../lib/constants.js';
 import { company } from '../lib/session.js';
 import { esc } from '../lib/utils.js';
 
-const PHONE='+91 73560 80607',WA='917356080607',IG='olo_homes';
+const PHONE='+91 73560 80607',WA='918138940405',IG='olo_homes';
+// From linktr.ee/hello.olohomes
+const SOCIAL=[['Instagram','https://www.instagram.com/olo_homes/'],['Facebook','https://www.facebook.com/olohomes'],['YouTube','https://youtube.com/@olohomes'],
+  ['Threads','https://www.threads.com/@olo_homes'],['WhatsApp channel','https://whatsapp.com/channel/0029VbDjVQZ4NVijMcwQCf44']];
+const REVIEW='https://g.page/r/CfuFP_4wG0F5EAE/review';
 const ADDR='Kakkanchery Road, Kodikuthiparamb, Pallikal, Malappuram 673637';
-const MAP='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Olo Homes '+ADDR);
+const MAP='https://www.google.com/maps/place/?q=place_id:ChIJg77FZ3NPpjsR-4U__jAbQXk';
 const WA_LINK='https://wa.me/'+WA+'?text='+encodeURIComponent('Hello Olo Homes, I would like to know more about your bedroom furniture.');
 
 const COLLECTIONS=[['Bedroom sets','Cot, wardrobe and dressing unit that match','#b8963e'],['Cots','King, queen and single, made to your size','#8a6a52'],
@@ -51,7 +55,9 @@ function landingView(done){
   <section class="ol-sec ol-enq" id="ol-enquire"><span class="ol-orb a"></span><span class="ol-orb b"></span><span class="ol-orb c"></span>
    <div class="ol-enq-in"><div class="ol-enq-copy" id="ol-visit"><h2>Visit the showroom</h2><p>${ADDR}</p>
      <p><a href="tel:${PHONE.replace(/\s/g,'')}">${PHONE}</a> · <a href="https://instagram.com/${IG}" target="_blank" rel="noopener">@${IG}</a></p>
-     <div class="ol-cta"><a class="ol-btn" href="${MAP}" target="_blank" rel="noopener">Open in Google Maps</a><a class="ol-btn ghost" href="${WA_LINK}" target="_blank" rel="noopener">WhatsApp</a></div></div>
+     <div class="ol-cta"><a class="ol-btn" href="${MAP}" target="_blank" rel="noopener">Open in Google Maps</a><a class="ol-btn ghost" href="${WA_LINK}" target="_blank" rel="noopener">WhatsApp +91 81389 40405</a></div>
+     <p class="ol-review">Bought from us? <a href="${REVIEW}" target="_blank" rel="noopener">Leave a Google review ★</a></p>
+     <div class="ol-social">${SOCIAL.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>
     <div class="ol-card">${done?`<h3>Thank you!</h3><p>We received your enquiry. Our team will call you shortly.</p><p class="ml">നിങ്ങളുടെ അന്വേഷണം ലഭിച്ചു. ഞങ്ങൾ ഉടൻ വിളിക്കും.</p><a class="ol-btn" href="#" data-act="enqAgain">Send another enquiry</a>`:
      `<h3>Send an enquiry</h3><p>Tell us what you need and our team will call you back.</p>
      <form id="enqf"><label>Your name<input name="name" required autocomplete="name"></label>
@@ -62,7 +68,7 @@ function landingView(done){
       <label>Message<textarea name="msg" rows="2" placeholder="Room size, when you need it"></textarea></label>
       <p id="enqerr" class="ol-err"></p><button class="ol-btn wide" type="submit">Send enquiry</button></form>`}</div></div></section>
 
-  <footer class="ol-foot"><div><b>${co}</b><span>${ADDR}</span></div><div><a href="tel:${PHONE.replace(/\s/g,'')}">${PHONE}</a><a href="https://instagram.com/${IG}" target="_blank" rel="noopener">Instagram</a><a href="#login">Staff login</a></div></footer>
+  <footer class="ol-foot"><div><b>${co}</b><span>${ADDR}</span></div><div><a href="tel:${PHONE.replace(/\s/g,'')}">${PHONE}</a>${SOCIAL.slice(0,3).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}<a href="${REVIEW}" target="_blank" rel="noopener">Review us</a><a href="#login">Staff login</a></div></footer>
   </div>`}
 
 // Animations stop by themselves once the landing page is no longer on screen.
