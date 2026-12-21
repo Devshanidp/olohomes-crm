@@ -4,9 +4,9 @@
 import { by, D } from './store.js';
 
 const BASE=(typeof import.meta!=='undefined'&&import.meta.env&&import.meta.env.BASE_URL)||'/';
-const LOGO=BASE+'brand/olo-logo.svg',SEAL=BASE+'brand/olo-seal.svg';
+const LOGO=BASE+'brand/olo-logo.jpg',SEAL=BASE+'brand/olo-seal.svg';
 
-const BDEF={name:'OLO HOMES',tagline:'Bedroom sets · Cots · Mattresses · Dressing units',addr1:'KAKKANCHERY ROAD, KODIKUTHIPARAMB',addr2:'PALLIKAL, MALAPPURAM 673637',
+const BDEF={name:'OLO HOMES',tagline:'The art of comfort',addr1:'KAKKANCHERY ROAD, KODIKUTHIPARAMB',addr2:'PALLIKAL, MALAPPURAM 673637',
   mob:'+91 73560 80607',phone:'+91 73560 80607',email:'',gstin:'',state:'Kerala',stateCode:'32',
   bank:'',acc:'',ifsc:'',holder:'OLO HOMES',seal:false,
   estTerms:'Payment : 50 % advance, balance on delivery time\nQuotation Validity : 15 days\nInstallation will be charged\nWe hope you find the prices are reasonable and meet your requirements. For further clarification, do not hesitate to contact us.',

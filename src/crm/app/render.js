@@ -38,7 +38,7 @@ function render(){
   app.dataset.screen='';
   if(!navFor().find(n=>n[0]===ST.view))ST.view='dashboard';
   const nav=navFor();
-  const side=`<aside class="side"><div class="brand">${brandLogo()}<div>${esc(company())}<small>Bedroom furniture</small></div></div>`+
+  const side=`<aside class="side"><div class="brand">${brandLogo()}<div>${esc(company())}<small>The art of comfort</small></div></div>`+
    NAV_GROUPS.map(g=>{const its=g[1].filter(n=>nav.find(x=>x[0]===n[0]));return its.length?`<div class="navh">${g[0]}</div>`+its.map(n=>`<button class="nav ${ST.view===n[0]?'on':''}" data-act="go" data-v="${n[0]}">${ico(n[2])}${n[1]}${n[0]==='tasks'&&dueCount()?`<span class="n">${dueCount()}</span>`:''}</button>`).join(''):''}).join('')+
    `<div class="me">${av(ME().name,ME().id)}<div style="flex:1;min-width:0"><b>${esc(ME().name)}</b><small>${esc(ME().designation||roleNames(ME()))}</small></div><button class="nav" style="width:auto;padding:6px" data-act="theme" title="Theme">${ico('moon')}</button><button class="nav" style="width:auto;padding:6px" data-act="logout" title="Log out">${ico('out')}</button></div></aside>`;
   const v=VIEWS[ST.view]?VIEWS[ST.view]():'';

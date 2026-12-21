@@ -29,13 +29,13 @@ const tileRow=r=>`<div class="ol-row${r?' r':''}">${[...TILES,...TILES].map((c,i
 function landingView(done){
   const co=esc(company());
   return `<div class="ol-land">
-  <header class="ol-nav"><a class="ol-brand" href="#"><img src="/logo.svg" alt=""><b>${co}</b></a>
+  <header class="ol-nav"><a class="ol-brand" href="#"><img src="/logo.png" alt="Olo Homes logo"><b>${co}</b></a>
    <nav><a href="#ol-collections" data-scroll>Collections</a><a href="#ol-how" data-scroll>How we work</a><a href="#ol-visit" data-scroll>Visit</a></nav>
    <a class="ol-staff" href="#login">Staff login</a></header>
 
   <section class="ol-hero"><canvas class="ol-dots" aria-hidden="true"></canvas>
    <div class="ol-hero-in">
-    <p class="ol-kicker">Bedroom furniture showroom · Pallikal</p>
+    <p class="ol-kicker">The art of comfort · Pallikal</p>
     <h1>Bedrooms made for<br><span class="ol-tw" aria-live="polite"></span><span class="ol-caret" aria-hidden="true"></span></h1>
     <p class="ol-lead">Bedroom sets, cots, mattresses and dressing units. Come and see them, choose your size and finish, and we deliver and fit them at home.</p>
     <p class="ol-lead ml">ബെഡ്‌റൂം സെറ്റുകൾ, കട്ടിലുകൾ, മെത്തകൾ, ഡ്രസ്സിംഗ് യൂണിറ്റുകൾ. ഷോറൂമിൽ വന്ന് കാണാം, വലിപ്പവും ഫിനിഷും തിരഞ്ഞെടുക്കാം.</p>
