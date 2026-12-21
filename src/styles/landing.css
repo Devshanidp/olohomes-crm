@@ -57,6 +57,28 @@
 .ol-glass b{font:700 24px var(--fd);text-shadow:0 1px 6px rgba(0,0,0,.25)}.ol-glass small{font-size:14px;opacity:.95;text-shadow:0 1px 4px rgba(0,0,0,.3)}
 .ol-glass span{margin-top:auto;font-weight:700;font-size:14px}
 
+/* photo layer inside a glass card */
+.ol-glass .ph{display:block;height:130px;margin:-8px -8px 6px;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.ol-glass{min-height:300px}
+
+/* offer banner: flowing gradient (from the effects library) */
+.ol-offer-wrap{padding-top:0}
+.ol-offer{max-width:1100px;margin:auto;border-radius:28px;padding:44px clamp(22px,5vw,56px);color:#fff;
+  background:linear-gradient(120deg,#36421a,#7a8b2e,#b8963e,#8a6a52,#36421a);background-size:300% 300%;animation:ol-gm 12s ease infinite}
+@keyframes ol-gm{50%{background-position:100% 50%}}
+.ol-tag{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.ol-offer h2{font-size:clamp(28px,4.2vw,44px);margin:14px 0 8px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.2)}
+.ol-offer p{max-width:620px;margin:0;font-size:17px;opacity:.95}
+.ol-offer .ol-btn{background:#fff;color:var(--ol-olive)!important}.ol-offer .ol-btn.ghost{background:transparent;color:#fff!important;border:1px solid rgba(255,255,255,.6)}
+
+/* reviews */
+.ol-rev-grid{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.ol-rev{margin:0;padding:26px;border-radius:22px;background:#fff;border:1px solid var(--ol-line);box-shadow:0 18px 40px -26px rgba(31,36,18,.4);display:flex;flex-direction:column;gap:8px;text-decoration:none}
+.ol-rev .st{color:var(--ol-gold);font-size:20px;letter-spacing:2px}
+.ol-rev blockquote{margin:0;font-size:16px}.ol-rev figcaption{color:var(--ol-mute);font-weight:700;font-size:14px}
+.ol-rev.cta b{font:700 22px var(--fd)}.ol-rev.cta span{color:var(--ol-mute)}.ol-rev.cta:hover{border-color:var(--ol-olive)}
+.ol-rev.alt{background:var(--ol-olive);color:#fff!important;border-color:var(--ol-olive)}.ol-rev.alt span{color:#dfe4c8}.ol-rev.alt .st{color:#f1d98a}
+
 /* motion gallery */
 .ol-gallery{height:330px;overflow:hidden;display:grid;place-items:center;background:var(--ol-olive)}
 .ol-mq{display:flex;flex-direction:column;gap:14px;transform:rotate(-6deg) scale(1.1)}
