@@ -32,7 +32,7 @@ const ACT={
  back(){if(navDepth()>0)history.back();else ACT.go({v:'dashboard'})},
  more(){modal(`<h2>Menu<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2>${NAV_GROUPS.map(g=>{const its=g[1].filter(n=>navFor().find(x=>x[0]===n[0]));return its.length?`<div class="navh" style="color:var(--muted);padding:10px 2px 6px">${g[0]}</div><div class="grid g2" style="gap:8px">${its.map(n=>`<button class="btn" data-act="go" data-v="${n[0]}">${ico(n[2])}${n[1]}</button>`).join('')}</div>`:''}).join('')}<div class="row" style="margin-top:14px"><button class="btn" data-act="theme">${ico('moon')}Theme</button><button class="btn red" data-act="logout">${ico('out')}Log out</button></div>`)},
  theme(){const r=document.documentElement;const cur=r.getAttribute('data-theme');const dark=cur?cur==='dark':false;const n=dark?'light':'dark';r.setAttribute('data-theme',n);lsSet('olo_theme',n)},
- logout(){resetAccounts();if(ST.busy){$('#ov').hidden=true;$('#ov').innerHTML='';ST.busy=false}ST.me=null;lsSet('olo_me','');signOut().then(render);render()},
+ logout(){resetAccounts();if(ST.busy){$('#ov').hidden=true;$('#ov').innerHTML='';ST.busy=false}ST.me=null;lsSet('olo_me','');history.replaceState(null,'','#login');signOut().then(render);render()},
  closeM(){closeM()},
  ordAddItem(){addItemRow()},ordDelItem(d){delItemRow(d.row)},
  loadSample(){loadSample()},clearSample(){clearSample()},

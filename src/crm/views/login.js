@@ -16,7 +16,7 @@ function loginView(){
   ${fld('PIN',inp('pin','','password','4 digits','required inputmode="numeric" maxlength="4" autocomplete="current-password"'))}
   <p id="lerr" style="color:var(--red);min-height:18px;margin:0 0 6px"></p>
   <button class="btn pri" style="width:100%;justify-content:center" type="submit">${first?'Create account & start':'Log in'}</button></form>
-  ${LOCAL?'<p class="note" style="margin-top:14px">Preview mode: data is stored only in this browser.</p>':''}</div></div>`}
+  ${LOCAL?'<p class="note" style="margin-top:14px">Preview mode: data is stored only in this browser.</p>':''}<a class="back" href="#">← Back to website</a></div></div>`}
 function wireLogin(){
   const f=$('#lf');if(!f)return;
   f.onsubmit=async e=>{e.preventDefault();const v=fv(f);const mob=digits(v.mobile).slice(-10);const err=$('#lerr');
@@ -34,6 +34,6 @@ function wireLogin(){
     const t=D.team.find(x=>x.mobile===mob&&x.active!==false);
     if(!t||t.pin!==h){err.textContent='Mobile number or PIN is not right.';return}
     ST.me=t.id;lsSet('olo_me',t.id);afterLogin()}}
-function afterLogin(){render();staleSweep();try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
+function afterLogin(){if(location.hash==='#login')history.replaceState(null,'',location.pathname+location.search);render();staleSweep();try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
 
 export { loginView, wireLogin, afterLogin };

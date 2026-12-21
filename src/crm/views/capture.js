@@ -34,7 +34,7 @@ function captureTab(){
 function enquiryView(done){
   return `<div class="login"><div class="box"><div class="row" style="gap:10px">${brandLogo('width:56px;height:56px;border-radius:14px')}<b style="font:800 20px var(--fd)">${esc(company())}</b></div>
   ${done?`<h1>Thank you!</h1><p style="color:var(--muted)">We received your enquiry. Our team will call you shortly.</p><a class="btn" href="#enquiry" data-act="enqAgain">Send another enquiry</a>`:
-  `<h1>Get a free design consultation</h1><p style="color:var(--muted);margin:0 0 16px">Wardrobes, modular kitchens, TV units and full home interiors, made to your size.</p>
+  `<h1>Send us an enquiry</h1><p style="color:var(--muted);margin:0 0 16px">Bedroom sets, cots, mattresses and dressing units, made to your size.</p>
   <form id="enqf">${fld('Your name',inp('name','','text','Full name','required'))}${fld('Mobile / WhatsApp',inp('phone','','tel','10-digit mobile','required inputmode="numeric"'))}
   <div class="row">${fld('Looking for',`<select name="interest">${opts(CATS,'','Select')}</select>`)}${fld('City / area',inp('city',''))}</div>
   ${fld('Approximate budget (₹)',inp('budget','','number','e.g. 300000'))}

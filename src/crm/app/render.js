@@ -8,6 +8,7 @@ import { VIEWS } from '../lib/views.js';
 import { loginView, wireLogin } from '../views/login.js';
 import { syncAccounts } from '../lib/accounts.js';
 import { enquiryView } from '../views/capture.js';
+import { landingView, initLanding } from '../views/landing.js';
 import { wireEnquiry } from './actions2.js';
 import { viewOn, modOn } from '../lib/modules.js';
 import { checkInBar } from '../views/hrm.js';
@@ -28,11 +29,16 @@ function render(){
   const app=$('#app');if(!app)return;
   const act=document.activeElement,fid=act&&act.id,pos=act&&act.selectionStart;
   const sc=app.querySelector('.main');const st=sc?sc.scrollTop:0;
-  if(location.hash==='#enquiry'){syncAccounts(false);app.innerHTML=enquiryView(ST.enqDone);wireEnquiry();return}
-  if(!ME()){syncAccounts(false);app.innerHTML=loginView();wireLogin();return}
+  if(location.hash==='#enquiry'){app.dataset.screen='';syncAccounts(false);app.innerHTML=enquiryView(ST.enqDone);wireEnquiry();return}
+  if(!ME()){syncAccounts(false);
+    // Visitors see the landing page; staff tap "Staff login" (#login).
+    if(location.hash!=='#login'){const key='land'+(ST.enqDone?1:0);if(app.dataset.screen===key)return;
+      app.innerHTML=landingView(ST.enqDone);app.dataset.screen=key;wireEnquiry();initLanding(app.querySelector('.ol-land'));return}
+    app.dataset.screen='';app.innerHTML=loginView();wireLogin();return}
+  app.dataset.screen='';
   if(!navFor().find(n=>n[0]===ST.view))ST.view='dashboard';
   const nav=navFor();
-  const side=`<aside class="side"><div class="brand">${brandLogo()}<div>${esc(company())}<small>Turning houses into homes</small></div></div>`+
+  const side=`<aside class="side"><div class="brand">${brandLogo()}<div>${esc(company())}<small>Bedroom furniture</small></div></div>`+
    NAV_GROUPS.map(g=>{const its=g[1].filter(n=>nav.find(x=>x[0]===n[0]));return its.length?`<div class="navh">${g[0]}</div>`+its.map(n=>`<button class="nav ${ST.view===n[0]?'on':''}" data-act="go" data-v="${n[0]}">${ico(n[2])}${n[1]}${n[0]==='tasks'&&dueCount()?`<span class="n">${dueCount()}</span>`:''}</button>`).join(''):''}).join('')+
    `<div class="me">${av(ME().name,ME().id)}<div style="flex:1;min-width:0"><b>${esc(ME().name)}</b><small>${esc(ME().designation||roleNames(ME()))}</small></div><button class="nav" style="width:auto;padding:6px" data-act="theme" title="Theme">${ico('moon')}</button><button class="nav" style="width:auto;padding:6px" data-act="logout" title="Log out">${ico('out')}</button></div></aside>`;
   const v=VIEWS[ST.view]?VIEWS[ST.view]():'';
