@@ -12,7 +12,7 @@ function alarmCheck(){
   if(!items.length)return;
   const it=items[0];fired.push(it.id);lsSet('olo_fired',JSON.stringify(fired.slice(-300)));
   beep();showAlarm(it);
-  try{if('Notification' in window&&Notification.permission==='granted')new Notification('Olohomes: '+it.title)}catch(e){}}
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification('OLO HOMES: '+it.title)}catch(e){}}
 function showAlarm(it){
   const d=document.createElement('div');d.className='alarm';
   d.innerHTML=`${ico('bell')}<div style="flex:1;min-width:0"><b>${esc(it.title)}</b><br><small>${esc(it.sub)}</small></div><button class="btn sm dark" data-act="alarmDone">Dismiss</button>`;

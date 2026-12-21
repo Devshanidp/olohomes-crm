@@ -26,7 +26,7 @@ function openMeetForm(id,lead){
   const m=id?by('meetings',id):{date:ST.calDay,time:'11:00',type:MEET_TYPES[0],owner:ST.me,lead:lead||''};
   modal(`<h2>${id?'Edit meeting':'Schedule meeting'}<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2>
   ${fld('Title',inp('title',m.title,'text','Sofa selection – Mrs. Rao','required'))}
-  <div class="row">${fld('Type',`<select name="type">${opts(MEET_TYPES,m.type)}</select>`)}${fld('Customer',`<select name="lead">${opts(myLeads().map(l=>[l.id,l.name]),m.lead,'No customer')}</select>`)}</div>
+  <div class="row">${fld('Type',`<select name="type">${opts(MEET_TYPES,m.type)}</select>`)}${fld('Customer',`<select name="lead" data-search="Search customer">${opts(myLeads().map(l=>[l.id,l.name+' · '+(l.phone||'')]),m.lead,'No customer')}</select>`)}</div>
   <div class="row">${fld('Date',inp('date',m.date,'date'))}${fld('Time',inp('time',m.time,'time'))}</div>
   <div class="row">${fld('Place / link',inp('place',m.place,'text','Showroom, address or video link'))}${isMgr()?fld('With',`<select name="owner">${teamOpts(m.owner)}</select>`):''}</div>
   <div class="sw-row"><div><b>Alarm 30 minutes before</b></div><input type="checkbox" name="alarm" ${m.alarm!==false?'checked':''} style="width:20px;height:20px"></div>

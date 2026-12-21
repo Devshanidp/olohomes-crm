@@ -1,34 +1,40 @@
 // actions
-import { navFor, render } from './render.js';
+import { NAV_GROUPS, navFor, render } from './render.js';
+import { resetAccounts } from '../lib/accounts.js';
+import { blocked } from '../lib/access.js';
 import { beep, showAlarm } from '../lib/alarms.js';
-import { MIN_PW, hashPin, signOut } from '../lib/auth.js';
+import { hashPin } from '../lib/auth.js';
 import { addTask, logAct, onDelivered, staleSweep } from '../lib/automationRules.js';
-import { AREAS, CATS, deptAccess } from '../lib/constants.js';
+import { AREAS, CATS } from '../lib/constants.js';
+import { isAdminT } from '../lib/roles.js';
 import { csv, saveFile } from '../lib/files.js';
 import { addPhotos } from '../lib/images.js';
 import { changeStage } from '../lib/leadHelpers.js';
 import { clearSample, loadSample } from '../lib/sampleData.js';
-import { CFG, CFGDEF, ST, canEdit, company, isAdmin, myLeads, myOrders, saveCfg, userName } from '../lib/session.js';
-import { COLS, D, LOCAL, api, by, del, put, upsertLocal } from '../lib/store.js';
+import { CFG, CFGDEF, ST, canEdit, company, myLeads, myOrders, saveCfg, userName } from '../lib/session.js';
+import { COLS, D, by, del, put, signOut } from '../lib/store.js';
 import { $, COLORS, copy, digits, esc, fdate, ico, lsSet, money, toast, today, ymd } from '../lib/utils.js';
 import { dictate, saveVoice, toggleRec } from '../lib/voice.js';
-import { closeM, fv, modal, fld, inp } from '../ui/modal.js';
-import { openDeleteUser, openUserForm, permFields } from '../views/admin.js';
-import { openDailyReportForm } from '../ui/charts.js';
+import { closeM, closeQuiet, fv, modal, navDepth, onPop, pushNav, replaceNav } from '../ui/modal.js';
+import { openUserForm, permBox } from '../views/admin.js';
 import { openAlbumForm, openPhoto } from '../views/albums.js';
 import { openEnquire, openProduct, openProductForm, sendEnquiry, shareText } from '../views/catalog.js';
 import { TEMPLATES, openChannel } from '../views/channels.js';
 import { openLead, openLeadForm, saveLead } from '../views/leads.js';
 import { openMeetForm } from '../views/meetings.js';
-import { calcOrder, openOrder, openOrderForm, paid, saveOrder } from '../views/orders.js';
+import { addItemRow, calcOrder, delItemRow, openOrder, openOrderForm, paid, saveOrder } from '../views/orders.js';
 import { openTaskForm } from '../views/tasks.js';
 
 const ACT={
- go(d){if(ST.busy){$('#ov').hidden=true;$('#ov').innerHTML='';ST.busy=false}ST.view=d.v;ST.q='';ST.album=null;ST.fSrc='';ST.fStage='';ST.fOwner='';lsSet('olo_view',d.v);render()},
- more(){modal(`<h2>Menu<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2><div class="grid g2">${navFor().map(n=>`<button class="btn" data-act="go" data-v="${n[0]}">${ico(n[2])}${n[1]}</button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn" data-act="theme">${ico('moon')}Theme</button><button class="btn red" data-act="logout">${ico('out')}Log out</button></div>`)},
- theme(){const r=document.documentElement;const cur=r.getAttribute('data-theme');const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme:dark)').matches;const n=dark?'light':'dark';r.setAttribute('data-theme',n);lsSet('olo_theme',n)},
- logout(){if(ST.busy){$('#ov').hidden=true;$('#ov').innerHTML='';ST.busy=false}ST.me=null;lsSet('olo_me','');signOut().then(render)},
+ go(d){const inPop=history.state&&history.state.m;if(ST.busy)closeQuiet();
+  if(inPop)replaceNav({v:d.v});else if(d.v!==ST.view)pushNav({v:d.v});
+  showView(d.v)},
+ back(){if(navDepth()>0)history.back();else ACT.go({v:'dashboard'})},
+ more(){modal(`<h2>Menu<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2>${NAV_GROUPS.map(g=>{const its=g[1].filter(n=>navFor().find(x=>x[0]===n[0]));return its.length?`<div class="navh" style="color:var(--muted);padding:10px 2px 6px">${g[0]}</div><div class="grid g2" style="gap:8px">${its.map(n=>`<button class="btn" data-act="go" data-v="${n[0]}">${ico(n[2])}${n[1]}</button>`).join('')}</div>`:''}).join('')}<div class="row" style="margin-top:14px"><button class="btn" data-act="theme">${ico('moon')}Theme</button><button class="btn red" data-act="logout">${ico('out')}Log out</button></div>`)},
+ theme(){const r=document.documentElement;const cur=r.getAttribute('data-theme');const dark=cur?cur==='dark':false;const n=dark?'light':'dark';r.setAttribute('data-theme',n);lsSet('olo_theme',n)},
+ logout(){resetAccounts();if(ST.busy){$('#ov').hidden=true;$('#ov').innerHTML='';ST.busy=false}ST.me=null;lsSet('olo_me','');signOut().then(render);render()},
  closeM(){closeM()},
+ ordAddItem(){addItemRow()},ordDelItem(d){delItemRow(d.row)},
  loadSample(){loadSample()},clearSample(){clearSample()},
  newLead(d,b){openLeadForm();if(d.src){const s=$('#ov [name=source]');if(s)s.value=d.src}},
  editLead(d){openLeadForm(d.id)},saveLead(d){saveLead(d.id)},
@@ -78,89 +84,71 @@ const ACT={
  async delOrder(d){await del('orders',d.id);closeM()},
  async orderStatus(d){const o=by('orders',d.id);if(o.status===d.s)return;o.status=d.s;await put('orders',o);if(o.lead){const l=by('leads',o.lead);if(l){logAct(l,'Order '+o.no+': '+d.s,'order');await put('leads',l)}}if(d.s==='Delivered')await onDelivered(o);openOrder(d.id)},
  async addPay(d){const a=+$('#payamt').value;if(!(a>0)){toast('Enter the amount received','err');return}const o=by('orders',d.id);o.pays=(o.pays||[]).concat([{amt:a,t:Date.now(),by:ST.me,mode:'Payment'}]);await put('orders',o);openOrder(d.id);toast('Payment added')},
- exportLeads(){saveFile('olohomes-leads-'+today()+'.csv',csv([['Name','Phone','Source','City','Interest','Budget','Stage','Owner','Next follow-up']].concat(myLeads().map(l=>[l.name,l.phone,l.source,l.city,l.interest,l.budget,l.stage,userName(l.owner),l.next]))))},
- exportOrders(){saveFile('olohomes-orders-'+today()+'.csv',csv([['Order','Customer','Status','Total','Paid','Balance','Delivery','Owner']].concat(myOrders().map(o=>[o.no,o.customer,o.status,o.total,paid(o),o.total-paid(o),o.delivery,userName(o.owner)]))))},
+ exportLeads(){saveFile('homefy-homes-leads-'+today()+'.csv',csv([['Name','Phone','Source','City','Interest','Budget','Stage','Owner','Next follow-up']].concat(myLeads().map(l=>[l.name,l.phone,l.source,l.city,l.interest,l.budget,l.stage,userName(l.owner),l.next]))))},
+ exportOrders(){saveFile('homefy-homes-orders-'+today()+'.csv',csv([['Order','Customer','Status','Total','Paid','Balance','Delivery','Owner']].concat(myOrders().map(o=>[o.no,o.customer,o.status,o.total,paid(o),o.total-paid(o),o.delivery,userName(o.owner)]))))},
  editChannel(d){openChannel(d.k)},
  async saveChannel(d){const c=Object.assign({},CFG().channels||{});c[d.k]=fv().val.trim();await saveCfg({channels:c});closeM()},
  copyTpl(d){copy(TEMPLATES[+d.i][1])},
  async rule(d){const r=Object.assign({},CFG().rules);r[d.k]=r[d.k]===false;await saveCfg({rules:r})},
  async runSweep(){lsSet('olo_sweep_'+today(),'');await staleSweep();toast('Check complete')},
  newUser(){openUserForm()},editUser(d){openUserForm(d.id)},
+ resetPerms(){const r=$('#userform [name=role]');$('#permbox').outerHTML=permBox({role:r?r.value:'sales'});toast('Access reset to the usual for this role')},
+ delUser(d){const t=by('team',d.id);if(!t)return;if(d.id===ST.me){toast('You cannot delete yourself','err');return}
+  if(isAdminT(t)&&D.team.filter(x=>isAdminT(x)&&x.active!==false).length===1){toast('Keep at least one admin','err');return}
+  const owns=c=>D[c].filter(x=>x.owner===t.id).length;const n={leads:owns('leads'),orders:owns('orders'),tasks:owns('tasks'),meetings:owns('meetings')};const tot=n.leads+n.orders+n.tasks+n.meetings;
+  const others=D.team.filter(x=>x.id!==t.id&&x.active!==false);const pl=(k,w)=>k+' '+w+(k===1?'':'s');
+  modal(`<h2>Delete ${esc(t.name)}?</h2><p>They will no longer be able to log in. This cannot be undone. To stop access for a while instead, switch off <b>Active</b>.</p>${tot?`<p>${esc(t.name)} has ${pl(n.leads,'lead')}, ${pl(n.orders,'order')}, ${pl(n.tasks,'reminder')} and ${pl(n.meetings,'meeting')}.</p><div class="field"><label>Move their work to</label><select id="del_to">${others.map(x=>`<option value="${x.id}" ${x.id===ST.me?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}<div class="row"><button class="btn red" data-act="delUserYes" data-id="${t.id}">Delete</button><button class="btn" data-act="closeM">Cancel</button></div>`)},
+ async delUserYes(d){const to=($('#del_to')||{}).value||'';ST.busy=true;
+  for(const c of ['leads','orders','tasks','meetings'])for(const x of D[c].filter(x=>x.owner===d.id)){x.owner=to;await put(c,x)}
+  await del('team',d.id);ST.busy=false;closeM();toast('Team member deleted')},
  async toggleUser(d){if(d.id===ST.me){toast('You cannot deactivate yourself','err');return}const t=by('team',d.id);t.active=t.active===false;await put('team',t)},
- async saveUser(d,btn){const v=fv();const mob=digits(v.mobile).slice(-10);if(!v.name.trim()||mob.length<10){toast('Add a name and 10-digit mobile','err');return}
-  if(!v.dept){toast('Choose a department','err');return}
+ async saveUser(d){const v=fv();const mob=digits(v.mobile).slice(-10);if(!v.name.trim()||mob.length<10){toast('Add a name and 10-digit mobile','err');return}
   if(D.team.find(t=>t.mobile===mob&&t.id!==d.id)){toast('That mobile number is already used','err');return}
-  const old=d.id?by('team',d.id):null;
-  if(!old&&!v.pin){toast('Set a login password','err');return}
-  if(v.pin&&v.pin.length<MIN_PW){toast(`Password must be at least ${MIN_PW} characters`,'err');return}
-  const active=v.status!=='inactive';
-  if(d.id===ST.me&&(!active||v.role!=='admin')){toast('You cannot remove your own admin access or deactivate yourself','err');return}
-  if(LOCAL&&old&&old.mobile!==mob&&!v.pin){toast('Set a new password when changing the mobile number','err');return}
-  const access={};AREAS.forEach(a=>access[a[0]]=v['perm_'+a[0]]||'none');
-  const rec={name:v.name.trim(),mobile:mob,dept:v.dept,title:v.title.trim(),role:v.role,active,access,target:+v.target||0};
-  if(LOCAL){const t=old||{created:Date.now()};Object.assign(t,rec);if(v.pin)t.pin=await hashPin(v.pin,mob);await put('team',t);closeM();toast('Saved');return}
-  if(btn)btn.disabled=true;
-  try{const r=await api('/api/team',{action:'save',id:d.id||null,record:rec,password:v.pin||''});upsertLocal('team',r.record);closeM();toast('Saved')}
-  catch(e){toast(e.message,'err');if(btn)btn.disabled=false}},
- resetPerms(){const dep=($('#userform [name=dept]')||{}).value;if(!dep){toast('Choose a department first','err');return}$('#permbox').innerHTML=permFields(deptAccess(dep));toast('Access reset to department defaults')},
- delUser(d){if(d.id===ST.me){toast('You cannot delete yourself','err');return}openDeleteUser(d.id)},
- async delUserYes(d,btn){const t=by('team',d.id);if(!t)return;
-  if(t.role==='admin'&&!D.team.some(x=>x.id!==t.id&&x.role==='admin'&&x.active!==false)){toast('Keep at least one active admin','err');return}
-  const to=($('#du_to')||{}).value||ST.me;if(btn)btn.disabled=true;
-  try{
-    for(const c of ['leads','orders','tasks','meetings'])for(const x of D[c].filter(x=>x.owner===t.id)){x.owner=to;await put(c,x)}
-    if(LOCAL)await del('team',t.id);else{await api('/api/team',{action:'delete',id:t.id});D.team=D.team.filter(x=>x.id!==t.id)}
-    closeM();toast(t.name+' deleted')}
-  catch(e){toast(e.message,'err');if(btn)btn.disabled=false}},
- openDailyReport(d){openDailyReportForm(d.id||'',{modal,fld,inp})},
- async saveDailyReport(d){const v=fv();if(!v.drdate){toast('Pick a date','err');return}
-  const me=ST.me;const id=d.id||(D.dailyreports.find(r=>r.member===me&&r.date===v.drdate)||{}).id;
-  await put('dailyreports',Object.assign(id?by('dailyreports',id)||{}:{created:Date.now()},{id:id||undefined,date:v.drdate,member:me,summary:v.summary.trim(),leadsCount:+v.leadsCount||0,meetsCount:+v.meetsCount||0,ordersCount:+v.ordersCount||0,challenges:v.challenges.trim(),plan:v.plan.trim()}));
-  closeM();toast('Daily report saved')},
- async delDailyReport(d){await del('dailyreports',d.id);toast('Report deleted')},
- clearDrFilters(){ST.drMember='';ST.drFrom='';ST.drTo='';render()},
- async saveCompany(){await saveCfg({company:$('#co_name').value.trim()||'Olohomes',target:+$('#co_target').value||CFGDEF.target});toast('Saved');render()},
- async backup(){const data={};COLS.forEach(c=>data[c]=D[c]);const ok=await saveFile('olohomes-backup-'+today()+'.json',JSON.stringify({app:'olohomes-crm',v:1,at:Date.now(),data}));if(ok)await saveCfg({lastBackup:Date.now()})},
+  const t=d.id?by('team',d.id):{active:true,created:Date.now()};if(!d.id&&!/^\d{4}$/.test(v.pin)){toast('Set a 4-digit PIN','err');return}
+  if(v.pin&&!/^\d{4}$/.test(v.pin)){toast('PIN must be 4 digits','err');return}
+  if(d.id&&t.mobile!==mob&&!v.pin){toast('Set a new PIN when changing the mobile number','err');return}
+  const admins=D.team.filter(x=>x.role==='admin'&&x.active!==false);
+  if(d.id&&t.role==='admin'&&v.role!=='admin'&&admins.length===1&&admins[0].id===t.id){toast('Keep at least one admin','err');return}
+  Object.assign(t,{name:v.name.trim(),mobile:mob,role:v.role,target:+v.target||0});if(v.pin)t.pin=await hashPin(v.pin,mob);
+  if(v.role==='admin'){delete t.perms;delete t.scope}else{t.perms={};AREAS.forEach(a=>{t.perms[a[0]]=v['perm_'+a[0]]||'none'});t.scope=v.scope||'own'}
+  await put('team',t);closeM();toast('Saved')},
+ async saveCompany(){await saveCfg({company:$('#co_name').value.trim()||'OLO HOMES',target:+$('#co_target').value||CFGDEF.target});toast('Saved');render()},
+ async backup(){const data={};COLS.forEach(c=>data[c]=D[c]);const ok=await saveFile('olo-homes-backup-'+today()+'.json',JSON.stringify({app:'olo-homes-crm',v:1,at:Date.now(),data}));if(ok)await saveCfg({lastBackup:Date.now()})},
  async doRestore(){const j=window.__restore;if(!j)return;ST.busy=true;let n=0;for(const c of COLS){for(const x of (j.data[c]||[])){if(x&&x.id){await put(c,x);n++}}}window.__restore=null;ST.busy=false;closeM();toast(n+' records restored')}
 };
-// Actions that change data, by access area. People with "View only" or "No access" are stopped here.
-const WRITE_AREA={newLead:'leads',editLead:'leads',saveLead:'leads',delLead:'leads',delLeadYes:'leads',stageTo:'leads',setFollow:'leads',addNote:'leads',rec:'leads',delNote:'leads',
- newMeeting:'meetings',editMeet:'meetings',saveMeet:'meetings',meetDone:'meetings',delMeet:'meetings',
- newTask:'tasks',saveTask:'tasks',taskDone:'tasks',taskUndo:'tasks',toggleAlarm:'tasks',delTask:'tasks',
- newProduct:'catalog',editProduct:'catalog',saveProduct:'catalog',delProduct:'catalog',
- newAlbum:'albums',saveAlbum:'albums',delAlbum:'albums',saveCaption:'albums',
- newOrder:'orders',editOrder:'orders',saveOrder:'orders',delOrder:'orders',orderStatus:'orders',addPay:'orders',
- editChannel:'channels',saveChannel:'channels',rule:'automations',runSweep:'automations',
- saveDailyReport:'reports',delDailyReport:'reports'};
-const ADMIN_ONLY=['newUser','editUser','saveUser','toggleUser','delUser','delUserYes','resetPerms','saveCompany','backup','doRestore','loadSample','clearSample'];
-function allowed(act,d){
-  if(ADMIN_ONLY.includes(act)&&!isAdmin()){toast('Only admins can do this','err');return false}
-  const area=act==='delPhoto'?(d.back==='album'?'albums':'catalog'):WRITE_AREA[act];
-  if(area&&!canEdit(area)){toast('You have view-only access here','err');return false}
-  return true}
 document.addEventListener('click',e=>{
   const ov=$('#ov');if(e.target===ov){closeM();return}
   const b=e.target.closest('[data-act]');if(!b)return;
   if(b.tagName==='A'&&b.getAttribute('href')==='#')e.preventDefault();
   if(e.target.closest('a[target=_blank]')&&b!==e.target.closest('a[target=_blank]'))return;
-  const f=ACT[b.dataset.act];if(f&&allowed(b.dataset.act,b.dataset))f(b.dataset,b,e)});
+  const f=ACT[b.dataset.act];if(!f)return;
+  const no=blocked(b.dataset.act,b.dataset);if(no){toast(no,'err');return}
+  f(b.dataset,b,e)});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.set){ST[t.dataset.set]=t.value;render();return}
+  if(t.dataset&&t.dataset.adv!==undefined){advCalc(t);return}
   if(t.closest&&t.closest('#ordform'))calcOrder()});
+// Supplier order: balance = amount − advance, shown as you type (PO form and Send order to supplier).
+function advCalc(t){const f=t.closest('#pof');
+  const amt=+(f?f.querySelector('[name=amount]').value:($('#sup_amt')||{}).value)||0,adv=+(f?f.querySelector('[name=advance]').value:($('#sup_adv')||{}).value)||0;
+  const out=f?$('#po_bal'):$('#sup_bal');if(out)out.value=money(Math.max(0,amt-adv))}
 document.addEventListener('change',async e=>{
   const t=e.target;
-  if(t.name==='dept'&&t.closest('#userform')&&!t.closest('#userform').dataset.id){$('#permbox').innerHTML=permFields(deptAccess(t.value));return}
   if(t.dataset&&t.dataset.set){ST[t.dataset.set]=t.value;render();return}
+  if(t.name==='role'&&t.closest('#userform')){$('#permbox').outerHTML=permBox({role:t.value});return}
   if(t.dataset&&t.dataset.ordp!==undefined){const i=t.dataset.ordp,p=by('products',t.value);const root=$('#ordform');if(p){root.querySelector(`[name=r${i}]`).value=p.price;const q=root.querySelector(`[name=q${i}]`);if(!q.value)q.value=1}calcOrder();return}
   if(t.id==='aud'&&t.files[0]){const ok=await saveVoice(t.dataset.lead,($('#nk')||{}).value||'custom',t.files[0]);if(ok)openLead(t.dataset.lead);return}
-  if(t.id==='albfiles'&&t.files.length){if(!canEdit('albums')){toast('You have view-only access here','err');return}toast('Uploading photos…');const n=await addPhotos([...t.files],{album:t.dataset.album});toast(n+' photos added');render();return}
-  if(t.id==='restoref'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if(j.app!=='olohomes-crm')throw 0;window.__restore=j;const n=COLS.reduce((s,c)=>s+(j.data[c]||[]).length,0);modal(`<h2>Restore backup?</h2><p>${n} records from ${fdate(ymd(new Date(j.at)))} will be added to the CRM. Records with the same ID are overwritten.</p><div class="row"><button class="btn pri" data-act="doRestore">Restore</button><button class="btn" data-act="closeM">Cancel</button></div>`)}catch(err){toast('That is not an Olohomes backup file','err')}}});
+  if(t.id==='albfiles'&&t.files.length){toast('Uploading photos…');const n=await addPhotos([...t.files],{album:t.dataset.album});toast(n+' photos added');render();return}
+  if(t.id==='restoref'&&t.files[0]){try{const j=JSON.parse(await t.files[0].text());if((j.app!=='olo-homes-crm'&&j.app!=='homefy-homes-crm'))throw 0;window.__restore=j;const n=COLS.reduce((s,c)=>s+(j.data[c]||[]).length,0);modal(`<h2>Restore backup?</h2><p>${n} records from ${fdate(ymd(new Date(j.at)))} will be added to the CRM. Records with the same ID are overwritten.</p><div class="row"><button class="btn pri" data-act="doRestore">Restore</button><button class="btn" data-act="closeM">Cancel</button></div>`)}catch(err){toast('That is not a HOMEFY HOMES backup file','err')}}});
 /* drag and drop on the pipeline */
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.lc');if(c){e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move'}});
 document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.col');if(c){e.preventDefault();document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')}});
-document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.col');document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'));if(c){e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id){if(!canEdit('leads')){toast('You have view-only access here','err');return}changeStage(id,c.dataset.stage)}}});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.col');document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'));if(c){e.preventDefault();if(!canEdit('leads')){toast('You have view-only access to Leads & pipeline','err');return}const id=e.dataTransfer.getData('text/plain');if(id)changeStage(id,c.dataset.stage)}});
 document.addEventListener('dragend',()=>document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeM()});
+function showView(v){ST.view=v;ST.q='';ST.album=null;ST.fSrc='';ST.fStage='';ST.fOwner='';lsSet('olo_view',v);render();const m=$('.main');if(m)m.scrollTop=0}
+window.addEventListener('popstate',e=>{if(onPop(e))return;const s=e.state;if(!s||!s.app)return;if(s.v&&s.v!==ST.view)showView(s.v)});
+try{if(!(history.state&&history.state.app))history.replaceState({app:1,d:0,v:ST.view},'')}catch(e){}
 
 export { ACT };

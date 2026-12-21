@@ -3,10 +3,11 @@ import { live, topbar } from '../app/render.js';
 import { prodImg, prodImgs } from '../lib/art.js';
 import { logAct, onNewLead } from '../lib/automationRules.js';
 import { CATS } from '../lib/constants.js';
-import { ST, canEdit, company } from '../lib/session.js';
+import { ST, canEdit, company, isMgr } from '../lib/session.js';
 import { D, by, put } from '../lib/store.js';
 import { digits, esc, ico, money, toast, uid } from '../lib/utils.js';
 import { VIEWS } from '../lib/views.js';
+import { pickOwner } from '../lib/autopilot.js';
 import { closeM, fld, fv, inp, modal, opts } from '../ui/modal.js';
 
 const shareText=p=>`*${p.name}* – ${company()}\n${p.category}${p.material?' · '+p.material:''}${p.dims?'\nSize: '+p.dims:''}\nPrice: ${money(p.price)}${p.mrp>p.price?' (MRP '+money(p.mrp)+')':''}\nCustomisation available. Message us to book a showroom visit.`;
@@ -16,10 +17,10 @@ VIEWS.catalog=()=>{
   if(ST.q)ps=ps.filter(p=>(p.name+p.material+p.category+(p.colors||'')).toLowerCase().includes(ST.q.toLowerCase()));
   const sf=ST.store;
   return topbar(sf?'Online store preview':'Product catalog',sf?'This is how customers see your range':ps.length+' products',
-   `<button class="btn ${sf?'dark':''}" data-act="toggleStore">${ico('share')}${sf?'Back to team view':'Customer view'}</button><button class="btn" data-act="shareCatalog">${ico('link')}Share list</button>${canEdit('catalog')?`<button class="btn pri" data-act="newProduct">${ico('plus')}Product</button>`:''}`)+
+   `<button class="btn ${sf?'dark':''}" data-act="toggleStore">${ico('share')}${sf?'Back to team view':'Customer view'}</button><button class="btn" data-act="shareCatalog">${ico('link')}Share list</button>${isMgr()?`<button class="btn pri" data-act="newProduct">${ico('plus')}Product</button>`:''}`)+
   `<div class="row" style="margin-bottom:12px">${live('q','Search sofas, teak, grey…')}</div>
   <div class="tabs" style="margin-bottom:14px"><button class="tab ${!ST.cat?'on':''}" data-act="cat" data-v="">All</button>${CATS.map(c=>`<button class="tab ${ST.cat===c?'on':''}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
-  ${ps.length?`<div class="pgrid">${ps.map(p=>`<div class="prod" data-act="product" data-id="${p.id}"><img src="${prodImg(p)}" alt="${esc(p.name)}" loading="lazy"><div><b>${esc(p.name)}</b><small style="color:var(--muted)">${esc(p.category)}${p.material?' · '+esc(p.material):''}</small><span class="pr">${money(p.price)}${p.mrp>p.price?` <s style="font:500 12px var(--fb);color:var(--muted)">${money(p.mrp)}</s>`:''}</span>${sf?`<span class="pill teal" style="align-self:flex-start">Customisable</span>`:`<span class="pill ${p.stock>3?'teal':p.stock>0?'amber':'red'}" style="align-self:flex-start">${p.stock>0?p.stock+' in stock':'Made to order'}</span>`}</div></div>`).join('')}</div>`:`<div class="card empty"><b>No products here yet</b>${canEdit('catalog')?'Add a product with photos, price and sizes.':'Ask your manager to add products.'}</div>`}`};
+  ${ps.length?`<div class="pgrid">${ps.map(p=>`<div class="prod" data-act="product" data-id="${p.id}"><img src="${prodImg(p)}" alt="${esc(p.name)}" loading="lazy"><div><b>${esc(p.name)}</b><small style="color:var(--muted)">${esc(p.category)}${p.material?' · '+esc(p.material):''}</small><span class="pr">${money(p.price)}${p.mrp>p.price?` <s style="font:500 12px var(--fb);color:var(--muted)">${money(p.mrp)}</s>`:''}</span>${sf?`<span class="pill teal" style="align-self:flex-start">Customisable</span>`:`<span class="pill ${p.stock>3?'teal':p.stock>0?'amber':'red'}" style="align-self:flex-start">${p.stock>0?p.stock+' in stock':'Made to order'}</span>`}</div></div>`).join('')}</div>`:`<div class="card empty"><b>No products here yet</b>${isMgr()?'Add a product with photos, price and sizes.':'Ask your manager to add products.'}</div>`}`};
 function openProduct(id){
   const p=by('products',id);if(!p)return;const imgs=prodImgs(p);
   modal(`<h2>${esc(p.name)}<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2>
@@ -47,9 +48,7 @@ function openEnquire(id){
   <button class="btn pri" data-act="sendEnquiry" data-id="${id}">Send enquiry</button> <small style="color:var(--muted)">Creates a Website lead and assigns it automatically.</small>`)}
 async function sendEnquiry(id){
   const p=by('products',id),v=fv();if(!v.name.trim()||digits(v.phone).length<10){toast('Add your name and a 10-digit mobile number','err');return}
-  const reps=D.team.filter(t=>t.active!==false&&t.role!=='admin');const pool=reps.length?reps:D.team;
-  const load=t=>D.leads.filter(l=>l.owner===t.id&&!['Won','Lost'].includes(l.stage)).length;
-  const owner=pool.slice().sort((a,b)=>load(a)-load(b))[0];
+  const owner=pickOwner();
   const l={name:v.name.trim(),phone:digits(v.phone).slice(-10),source:'Website',interest:p.category,budget:p.price,stage:'New',owner:owner&&owner.id,created:Date.now(),log:[]};
   logAct(l,'Enquiry from online store: '+p.name,'create');l.id=uid();
   if(v.msg.trim())await put('notes',{lead:l.id,kind:'followup',text:v.msg.trim(),t:Date.now(),by:ST.me});
