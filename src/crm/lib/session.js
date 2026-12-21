@@ -1,4 +1,5 @@
 // session & permissions
+import { BRAND } from './brand.js';
 import { D, by, put } from './store.js';
 import { lsGet, today } from './utils.js';
 import { deptAccess } from './constants.js';
@@ -17,9 +18,11 @@ function accessOf(t,area){
   return area==='reports'||area==='automations'?'none':area==='catalog'?'view':'edit'}
 const canView=area=>accessOf(ME(),area)!=='none';
 const canEdit=area=>accessOf(ME(),area)==='edit';
-const company=()=>CFG().company||'Olohomes';
-const CFGDEF={id:'main',company:'Olohomes',rules:{newLead:true,quote:true,stale:true,won:true,delivered:true,missed:true},channels:{},target:1500000};
-const CFG=()=>Object.assign({},CFGDEF,by('settings','main')||{});
+const company=()=>CFG().company||BRAND.name;
+// Social links default to the Olo Homes Linktree details (brand.js); a link saved in Social channels wins.
+const CFGDEF={id:'main',company:BRAND.name,rules:{newLead:true,quote:true,stale:true,won:true,delivered:true,missed:true},
+  channels:{whatsapp:BRAND.wa,instagram:BRAND.instagram,facebook:BRAND.facebook,youtube:BRAND.youtube,threads:BRAND.threads,wachannel:BRAND.waChannel,google:BRAND.review,website:BRAND.links},target:1500000};
+const CFG=()=>{const s=by('settings','main')||{};return Object.assign({},CFGDEF,s,{channels:Object.assign({},CFGDEF.channels,s.channels||{})})};
 async function saveCfg(patch){const c=Object.assign({},CFG(),patch);await put('settings',c)}
 const myLeads=()=>isMgr()?D.leads:D.leads.filter(l=>l.owner===ST.me);
 const myOrders=()=>isMgr()?D.orders:D.orders.filter(o=>o.owner===ST.me);

@@ -159,3 +159,19 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  .g2{grid-template-columns:minmax(0,1fr)}
  .top h1{font-size:22px}
 }
+
+/* Billing: estimates, quotations, invoices, receipts (A4 preview) */
+.bd-items td{vertical-align:top;padding:8px 6px}.bd-items input,.bd-items textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);margin-bottom:5px;min-height:36px}
+.bd-items textarea{font-size:12.5px;resize:vertical}
+.bd-tot{font-size:14px;color:var(--muted)}.bd-tot b{color:var(--ink);font:600 18px var(--fd);margin-left:4px}
+.btn-group{display:flex;flex-wrap:wrap;gap:6px}
+.card.soft,.soft{background:var(--surface2);box-shadow:none}
+.chk{display:flex;align-items:center;gap:8px;min-height:40px}
+.doc-ic svg.i{width:16px;height:16px}
+.doc-ic.t-inv{background:var(--red-bg);color:var(--accent)}.doc-ic.t-est,.doc-ic.t-quo{background:var(--blue-bg);color:var(--blue)}.doc-ic.t-rec{background:var(--teal-bg);color:var(--teal)}.doc-ic.t-wo{background:var(--amber-bg);color:var(--orange)}.doc-ic.t-dc{background:var(--violet-bg);color:var(--violet)}
+.doc-ic{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;margin-right:9px;vertical-align:middle;float:left;background:var(--surface2);color:var(--muted)}
+.g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.paper-wrap{background:#e9e5df;border-radius:14px;padding:18px;overflow:auto;max-height:68vh}
+.paper{width:794px;margin:0 auto;box-shadow:0 10px 30px -12px rgba(0,0,0,.35);transform-origin:top center}
+@media (max-width:1000px){.g6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.paper{zoom:.45}}

@@ -29,10 +29,10 @@ function analyticsTab(){
   const cat={};os.forEach(o=>(o.items||[]).forEach(i=>{const p=by('products',i.pid);const k=p?p.category:'Custom';cat[k]=(cat[k]||0)+i.qty*i.price}));
   const catItems=Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l,v,c:'var(--violet)'}));
   const won=D.leads.filter(l=>l.stage==='Won').length,lost=D.leads.filter(l=>l.stage==='Lost').length;
-  const conv=D.leads.length?Math.round(won/D.leads.length*100):0;const aov=os.length?os.reduce((s,o)=>s+(+o.total||0),0)/os.length:0;
+  const closed=won+lost,conv=closed?Math.round(won/closed*100):0,leadConv=D.leads.length?(won/D.leads.length*100):0;const aov=os.length?os.reduce((s,o)=>s+(+o.total||0),0)/os.length:0;
   const srcWon=src.map(x=>({l:x.l,c:x.c,v:D.leads.filter(l=>l.source===x.l&&l.stage==='Won').length}));
   const rows=scoreRows();
-  return `<div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><span>Total leads</span><b>${D.leads.length}</b></div><div class="card kpi"><span>Win rate</span><b>${conv}%</b><em>${won} won · ${lost} lost</em></div><div class="card kpi"><span>Avg order value</span><b>${moneyK(aov)}</b></div><div class="card kpi"><span>Revenue (all)</span><b>${moneyK(os.reduce((s,o)=>s+(+o.total||0),0))}</b></div></div>
+  return `<div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><span>Total leads</span><b>${D.leads.length}</b></div><div class="card kpi"><span>Win rate</span><b>${conv}%</b><em>${won} won · ${lost} lost · ${leadConv.toFixed(1)}% of all leads</em></div><div class="card kpi"><span>Avg order value</span><b>${moneyK(aov)}</b></div><div class="card kpi"><span>Revenue (all)</span><b>${moneyK(os.reduce((s,o)=>s+(+o.total||0),0))}</b></div></div>
   <div class="grid g2" style="margin-bottom:14px"><div class="card"><h3>Revenue, last 6 months</h3>${barSVG(lab,rev,'var(--blue)')}</div>
   <div class="card"><h3>Where leads come from</h3>${src.length?`<div class="row" style="flex-wrap:nowrap;align-items:center">${donutSVG(src)}<div class="legend" style="flex-direction:column;gap:6px">${src.map(s=>`<span><i style="background:${s.c}"></i>${esc(s.l)} · ${s.v}</span>`).join('')}</div></div>`:'<div class="empty">No leads yet.</div>'}</div></div>
   <div class="grid g3" style="margin-bottom:14px"><div class="card"><h3>Sales by category</h3>${catItems.length?hbars(catItems,moneyK):'<div class="empty">No orders yet.</div>'}</div>
@@ -117,7 +117,7 @@ VIEWS.reports=()=>{
     <button class="btn${tab==='analytics'?' pri':''}" data-act="tab" data-k="reports" data-v="analytics">${ico('chart')}Analytics</button>
     <button class="btn${tab==='daily'?' pri':''}" data-act="tab" data-k="reports" data-v="daily">${ico('check')}Daily Reports</button>
   </div>`;
-  const exportBtns=tab==='analytics'?`<button class="btn" data-act="exportLeads">${ico('down')}Leads CSV</button><button class="btn" data-act="exportOrders">${ico('down')}Orders CSV</button>`:'';
+  const exportBtns=tab==='analytics'?`<button class="btn pri" data-act="rptPdf" data-k="sales">${ico('down')}Sales report PDF</button><button class="btn" data-act="exportLeads">${ico('down')}Leads CSV</button><button class="btn" data-act="exportOrders">${ico('down')}Orders CSV</button>`:'';
   return topbar('Reports','',exportBtns)+tabs+(tab==='daily'?dailyReportsTab():analyticsTab())};
 
 export { barSVG, donutSVG, hbars, openDailyReportForm };

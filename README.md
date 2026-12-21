@@ -60,3 +60,14 @@ src/
 - `npm run dev` talks to the same live database, but the `api/` functions only run on Vercel (or with `npx vercel dev`), so adding team members works only there. Setting `VITE_SUPABASE_URL=` to empty in `.env.local` switches to browser-only preview mode.
 - Screens are built as HTML strings, not JSX components. React hosts the app and Tailwind classes work anywhere, but rewriting each screen as real React components is a good next step.
 - Microphone recording, notifications and alarm sounds need the page served from `localhost` or HTTPS.
+
+## December 2026 update / ഡിസംബർ 2026 അപ്‌ഡേറ്റ്
+
+| What changed | മാറ്റം |
+|---|---|
+| **Billing** screen (uses the *Orders & payments* access): estimate, quotation, invoice, receipt, work order, delivery challan. No GST for now; tick *Registered for GST* in Billing → Settings later. Bills are kept as records in the `settings` table, so no database change is needed. | **Billing** സ്ക്രീൻ: എസ്റ്റിമേറ്റ്, ക്വട്ടേഷൻ, ഇൻവോയ്സ്, രസീത്, വർക്ക് ഓർഡർ, ഡെലിവറി ചലാൻ. ഇപ്പോൾ GST ഇല്ല. ഡാറ്റാബേസ് മാറ്റം വേണ്ട. |
+| **Corporate A4 PDFs** on the OLO HOMES letterhead (gold logo, address, phone, Instagram, Linktree, page numbers): all bills, order confirmation (Orders), customer statement, sales report (Reports), leads report (Leads), and blank enquiry / site measurement / installation handover forms (Billing → Forms & reports). | എല്ലാ PDF-നും OLO HOMES A4 ലെറ്റർഹെഡ്: ബില്ലുകൾ, ഓർഡർ, സ്റ്റേറ്റ്മെന്റ്, റിപ്പോർട്ടുകൾ, ഫോമുകൾ. |
+| **Win rate** is now won ÷ (won + lost); it used to divide by all leads (11 won showed as 1%). | **Win rate** ഇപ്പോൾ won ÷ (won + lost). |
+| **Quiet-lead reminders** are capped at 10 open per person, warmest leads first, plus one summary. Managers can close the old pile from Reminders (*Close old nudges*); they move to Completed, nothing is deleted. | **3 ദിവസം അനക്കമില്ലാത്ത ലീഡ് റിമൈൻഡർ** ഒരാൾക്ക് 10 വരെ മാത്രം. പഴയ കൂമ്പാരം ഒറ്റ ക്ലിക്കിൽ അടയ്ക്കാം. |
+| **Reminders** has Today / Overdue / Upcoming / Completed tabs; leads without a name show their phone number instead of "No name". | **Reminders**-ൽ ടാബുകൾ; പേരില്ലാത്ത ലീഡിന് ഫോൺ നമ്പർ. |
+| **Olo Homes details** (from linktr.ee/hello.olohomes) in `src/crm/lib/brand.js`: social channels, quick replies with address and Google review link, bedroom-set categories. | ഒലോ ഹോംസ് വിവരങ്ങൾ `brand.js`-ൽ: സോഷ്യൽ ലിങ്കുകൾ, മെസേജുകൾ, കാറ്റഗറികൾ. |
