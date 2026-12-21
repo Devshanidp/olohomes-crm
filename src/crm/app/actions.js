@@ -54,6 +54,8 @@ const ACT={
  async taskUndo(d){const t=by('tasks',d.id);t.done=false;await put('tasks',t)},
  async toggleAlarm(d){const t=by('tasks',d.id);t.alarm=!t.alarm;await put('tasks',t)},
  async delTask(d){await del('tasks',d.id)},
+ clearNudges(){const n=D.tasks.filter(t=>t.stale&&!t.done).length;modal(`<h2>Close ${n} old nudges?<button class="btn sm x" data-act="closeM" aria-label="Close">${ico('x')}</button></h2><p>All open automatic "No activity for 3 days" reminders for the whole team are marked done. Nothing is deleted: they stay under Completed. Tomorrow each person gets up to 10 fresh nudges for their warmest quiet leads.</p><div class="row"><button class="btn pri" data-act="clearNudgesYes">Close ${n} nudges</button><button class="btn" data-act="closeM">Cancel</button></div>`)},
+ async clearNudgesYes(){closeM();const ts=D.tasks.filter(t=>t.stale&&!t.done);toast('Closing '+ts.length+' nudges…');let n=0;for(const t of ts){t.done=true;t.doneAt=Date.now();t.bulkClosed=true;await put('tasks',t);n++}toast(n+' nudges closed');render()},
  testAlarm(){beep();showAlarm({title:'Test alarm',sub:'Reminders and meetings look like this'})},
  alarmDone(d,b){b.closest('.alarm').remove()},
  tab(d){ST.tab[d.k]=d.v;render()},
@@ -126,7 +128,7 @@ const ACT={
 // Actions that change data, by access area. People with "View only" or "No access" are stopped here.
 const WRITE_AREA={newLead:'leads',editLead:'leads',saveLead:'leads',delLead:'leads',delLeadYes:'leads',stageTo:'leads',setFollow:'leads',addNote:'leads',rec:'leads',delNote:'leads',
  newMeeting:'meetings',editMeet:'meetings',saveMeet:'meetings',meetDone:'meetings',delMeet:'meetings',
- newTask:'tasks',saveTask:'tasks',taskDone:'tasks',taskUndo:'tasks',toggleAlarm:'tasks',delTask:'tasks',
+ newTask:'tasks',saveTask:'tasks',taskDone:'tasks',taskUndo:'tasks',toggleAlarm:'tasks',delTask:'tasks',clearNudges:'tasks',clearNudgesYes:'tasks',
  newProduct:'catalog',editProduct:'catalog',saveProduct:'catalog',delProduct:'catalog',
  newAlbum:'albums',saveAlbum:'albums',delAlbum:'albums',saveCaption:'albums',
  newOrder:'orders',editOrder:'orders',saveOrder:'orders',delOrder:'orders',orderStatus:'orders',addPay:'orders',

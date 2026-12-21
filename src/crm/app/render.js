@@ -5,9 +5,9 @@ import { $, av, esc, ico, nowLocal } from '../lib/utils.js';
 import { VIEWS } from '../lib/views.js';
 import { loginView, wireLogin } from '../views/login.js';
 
-const NAV=[['dashboard','Dashboard','home'],['pipeline','Pipeline','kanban'],['leads','Leads','users'],['tasks','Reminders','bell'],['meetings','Meetings','cal'],['catalog','Catalog','tag'],['albums','Photo albums','img'],['orders','Orders','cart'],['scoreboard','Scoreboard','trophy'],['reports','Reports','chart'],['channels','Social channels','share'],['automations','Automations','bolt'],['admin','Admin panel','shield',2]];
+const NAV=[['dashboard','Dashboard','home'],['pipeline','Pipeline','kanban'],['leads','Leads','users'],['tasks','Reminders','bell'],['meetings','Meetings','cal'],['catalog','Catalog','tag'],['albums','Photo albums','img'],['orders','Orders','cart'],['billing','Billing','rupee'],['scoreboard','Scoreboard','trophy'],['reports','Reports','chart'],['channels','Social channels','share'],['automations','Automations','bolt'],['admin','Admin panel','shield',2]];
 // Which access area each screen belongs to (screens not listed are open to everyone).
-const VIEW_AREA={pipeline:'leads',leads:'leads',tasks:'tasks',meetings:'meetings',catalog:'catalog',albums:'albums',orders:'orders',scoreboard:'scoreboard',reports:'reports',channels:'channels',automations:'automations'};
+const VIEW_AREA={pipeline:'leads',leads:'leads',tasks:'tasks',meetings:'meetings',catalog:'catalog',albums:'albums',orders:'orders',billing:'orders',scoreboard:'scoreboard',reports:'reports',channels:'channels',automations:'automations'};
 const navFor=()=>NAV.filter(n=>n[3]===2?isAdmin():!VIEW_AREA[n[0]]||canView(VIEW_AREA[n[0]]));
 const dueCount=()=>myTasks().filter(t=>!t.done&&t.at&&t.at<=nowLocal()).length;
 

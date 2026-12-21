@@ -13,3 +13,4 @@ import './pipeline.js';
 import './tasks.js';
 import '../ui/charts.js';   // also defines the Reports screen
 import '../lib/scoring.js'; // also defines the Scoreboard screen
+import './billing.js';
