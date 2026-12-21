@@ -12,15 +12,17 @@ function loginView(){
   return `<div class="login"><div class="box"><div class="row" style="gap:10px">${brandLogo('width:56px;height:56px;border-radius:14px')}<b style="font:800 20px var(--fd)">${esc(company())}</b></div>
   <h1>${first?'Set up your CRM':'Welcome back'}</h1><p style="color:var(--muted);margin:0 0 16px">${first?'Create the owner account. You add the sales team from the Admin panel.':(LOCAL?'Log in with your mobile number and 4-digit PIN.':'Log in with your mobile number and password.')}</p>
   <form id="lf">${first?fld('Company name',inp('company','OLO HOMES')):''}${first?fld('Your name',inp('name','','text','Owner name','required')):''}
-  ${fld('Mobile number',inp('mobile','','tel','10-digit mobile','required inputmode="numeric" autocomplete="tel"'))}
+  ${fld('Mobile number',inp('mobile','',LOCAL?'tel':'text',LOCAL?'10-digit mobile':'10-digit mobile (or admin)','required autocomplete="username"'))}
   ${LOCAL?fld('PIN',inp('pin','','password','4 digits','required inputmode="numeric" maxlength="4" autocomplete="current-password"')):fld('Password',inp('pin','','password','Your password','required autocomplete="current-password"'))}
   <p id="lerr" style="color:var(--red);min-height:18px;margin:0 0 6px"></p>
   <button class="btn pri" style="width:100%;justify-content:center" type="submit">${first?'Create account & start':'Log in'}</button></form>
   ${LOCAL?'<p class="note" style="margin-top:14px">Preview mode: data is stored only in this browser.</p>':''}<a class="back" href="#">← Back to website</a></div></div>`}
 function wireLogin(){
   const f=$('#lf');if(!f)return;
-  f.onsubmit=async e=>{e.preventDefault();const v=fv(f);const mob=digits(v.mobile).slice(-10);const err=$('#lerr');
-    if(mob.length<10){err.textContent='Enter a 10-digit mobile number.';return}
+  f.onsubmit=async e=>{e.preventDefault();const v=fv(f);const raw=String(v.mobile||'').trim().toLowerCase();
+    // the live database has an 'admin' login (admin@team.olohomes.in) besides 10-digit mobiles
+    const mob=!LOCAL&&raw==='admin'?'admin':digits(raw).slice(-10);const err=$('#lerr');
+    if(mob!=='admin'&&mob.length<10){err.textContent='Enter a 10-digit mobile number.';return}
     if(LOCAL&&!/^\d{4}$/.test(v.pin)){err.textContent='PIN must be 4 digits.';return}
     if(!LOCAL){if(!v.pin){err.textContent='Enter your password.';return}const btn=f.querySelector('button[type=submit]');btn.disabled=true;err.textContent='';
       const r=await signIn(mob,v.pin);btn.disabled=false;

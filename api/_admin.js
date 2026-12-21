@@ -14,7 +14,7 @@ export function adminClient(){
 // Keep in sync with src/crm/lib/auth.js
 export const emailFor=mobile=>mobile+'@team.olohomes.in';
 export const MIN_PW=6;
-export const digits=s=>String(s||'').replace(/\D/g,'').slice(-10);
+export const digits=s=>String(s||'').trim().toLowerCase()==='admin'?'admin':String(s||'').replace(/\D/g,'').slice(-10);
 export const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 export async function teamList(db){

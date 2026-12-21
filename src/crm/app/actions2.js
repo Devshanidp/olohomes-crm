@@ -122,8 +122,8 @@ Object.assign(ACT,{
     if(h.roles.some(r=>(roleById(r)||{}).admin)&&!isOwner()){toast('Only the owner can add someone with the Admin role','err');return}
     openUserForm(null,Object.assign({target:CFG().target},h,{owner:false,roles:h.roles.slice()}))},
   resetPerms(){const rs=checkedRoles();$('#permbox').outerHTML=permBox({role:rs[0]||'sales',roles:rs.slice(1)});toast('Access reset to the usual for these roles')},
-  async saveUser(d){const v=fv($('#userform'));const mob=last10(v.mobile);
-    if(!v.name.trim()||mob.length<10){toast('Add a name and 10-digit mobile','err');return}
+  async saveUser(d){const v=fv($('#userform'));const mob=String(v.mobile||'').trim().toLowerCase()==='admin'&&!LOCAL?'admin':last10(v.mobile);
+    if(!v.name.trim()||(mob!=='admin'&&mob.length<10)){toast('Add a name and 10-digit mobile','err');return}
     if(D.team.find(t=>t.mobile===mob&&t.id!==d.id)){toast('That mobile number is already used','err');return}
     const rs=checkedRoles();if(!rs.length){toast('Tick at least one role','err');return}
     const t=d.id?by('team',d.id):{active:true,created:Date.now()};

@@ -30,7 +30,7 @@ export default async function handler(req,res){
     if(b.action!=='save')throw err(400,'Unknown action');
 
     const r=b.record||{};const mobile=digits(r.mobile);const password=String(b.password||'');
-    if(!String(r.name||'').trim()||mobile.length<10)throw err(400,'Add a name and 10-digit mobile.');
+    if(!String(r.name||'').trim()||(mobile!=='admin'&&mobile.length<10))throw err(400,'Add a name and 10-digit mobile.');
     if(typeof r.role!=='string'||!r.role)throw err(400,'Choose a role.');
     if(team.some(t=>t.mobile===mobile&&t.id!==b.id))throw err(400,'That mobile number is already used.');
     if(password&&password.length<MIN_PW)throw err(400,`Password must be at least ${MIN_PW} characters.`);
